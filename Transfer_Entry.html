@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warehouse to Production Transfer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f3f4f6;color:#111827}
+header{background:#1f2937;color:#fff;position:sticky;top:0;z-index:20}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;flex-wrap:wrap}
+.bar h1{font-size:17px;margin:0;margin-right:auto}
+.tab{background:transparent;border:1px solid #4b5563;color:#e5e7eb;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+.tab.on{background:#0f766e;border-color:#0f766e;color:#fff}
+main{max-width:1000px;margin:0 auto;padding:8px 14px 70px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:#fff;border-radius:12px;padding:16px;border:1px solid #e5e7eb;cursor:pointer}
+.card:hover{border-color:#0f766e;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.card h3{margin:0 0 6px;font-size:18px}
+.muted{color:#6b7280;font-size:13px}
+.ok{color:#047857;font-weight:600;font-size:13px}.no{color:#b45309;font-weight:600;font-size:13px}
+.btn{background:#0f766e;color:#fff;border:0;padding:10px 16px;border-radius:8px;font-size:15px;cursor:pointer}
+.btn.sec{background:#e5e7eb;color:#111827}.btn.red{background:#b91c1c}.btn.sm{padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+input,select{font-size:15px;padding:9px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff}
+.cat{background:#e0f2f1;color:#134e4a;font-weight:700;padding:8px 12px;border-radius:8px;margin:14px 0 6px;font-size:14px}
+.item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 12px;margin-bottom:5px}
+.item .nm{flex:1;font-size:15px}.item .un{width:56px;text-align:center;font-size:12px;background:#f3f4f6;border-radius:6px;padding:3px 0;color:#374151}
+.item input{width:120px;text-align:right}.item .kg{width:80px;font-size:12px;color:#6b7280}
+.item .pv{width:90px;font-size:11px;color:#9ca3af;text-align:right}
+.item.done{border-color:#34d399;background:#f0fdf4}
+.foot{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #d1d5db;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;z-index:15}
+.cols{column-width:300px;column-gap:12px}
+.cols .catbox{break-inside:avoid;margin-bottom:6px}
+.cols .catbox.big{break-inside:auto}
+.cols .item{break-inside:avoid}
+.cols .cat{break-after:avoid}
+.cols.lst .catbox.big{break-inside:auto}
+h3.sec{margin:18px 0 8px;font-size:15px;color:#134e4a}
+.cols .cat{margin:0 0 3px;padding:3px 10px;font-size:12.5px}
+.cols .item{padding:1px 8px;margin-bottom:2px;gap:6px;border-radius:6px}
+.cols .item .nm{font-size:13px;line-height:1.2}
+.cols .item input{width:72px;padding:2px 6px;font-size:14px}
+.cols .item .pv{width:auto;font-size:10px}
+.cols .item .rm{padding:2px 6px}
+.cat.cf{display:flex;align-items:center;gap:6px}.cat.cf .t{flex:1}.cat.cf .h{width:72px;text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.cols.lst .cat.cf .h{width:120px;font-size:12px}.cols.lst .cat.cf{padding-right:12px}
+.item .nm .rm{margin-left:6px;padding:0 6px;font-size:11px}
+.top{margin:4px 0}.vt{display:inline-flex;gap:4px}
+.cols.lst{column-width:auto;columns:1}
+.cols.lst .catbox{margin-bottom:0}
+.cols.lst .cat{margin:14px 0 6px;padding:8px 12px;font-size:14px}
+.cols.lst .item{padding:8px 12px;margin-bottom:5px;border-radius:8px}
+.cols.lst .item .nm{font-size:15px}
+.cols.lst .item input{width:120px;padding:9px 10px;font-size:15px}
+.xg{overflow-x:auto;padding-bottom:6px}.xg.lst .catbox{min-width:600px}.xg:not(.lst) .xgh{display:none}.xg .cat.cf .h i{display:block;font-style:normal;color:#0f766e;font-size:10px}.xg.lst .cat.cf .h i{display:none}.xg .cat.cf{align-items:flex-end}.xg4:not(.lst){column-width:470px}.xg2:not(.lst){column-width:360px}.xg:not(.lst) .xgh{padding:0 8px}.xg .xgh{margin-top:2px}.xg .item input{width:62px!important;padding:6px 6px!important;font-size:14px!important}.xg .cat.cf .h{width:62px!important;font-size:11px!important}.xg .item{gap:6px}.xgh{display:flex;gap:6px;padding:0 12px;margin-top:6px}.xgh .sp{flex:1}.xgp{display:flex;gap:6px}.xgp+.xgp{border-left:3px solid #0f766e;padding-left:9px;margin-left:3px}.xgh .g{background:#facc15;color:#422006;font-weight:700;text-align:center;border-radius:6px;padding:4px 0;font-size:13px}.cols.lst .item .pv{width:90px;font-size:11px}.cols{margin-top:6px}
+.addbox{background:#fff;border:1px dashed #0f766e;border-radius:10px;padding:10px 12px;margin:10px 0}
+.ares{padding:8px 6px;border-bottom:1px solid #f3f4f6;cursor:pointer;font-size:14px}.ares:hover{background:#e0f2f1}
+#aRes{max-height:240px;overflow:auto}
+.dg{background:#fff;border-radius:12px;border:1px solid #e5e7eb;margin-bottom:14px;overflow:hidden}
+.dg h4{margin:0;padding:10px 14px;background:#f9fafb;border-bottom:1px solid #e5e7eb}
+.rec{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #f3f4f6;flex-wrap:wrap}
+.rec:last-child{border:0}.rec .t{flex:1;min-width:160px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal.on{display:flex}
+.box{background:#fff;border-radius:12px;padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto}
+.box.wide{max-width:800px}
+.err{color:#b91c1c;font-size:13px;min-height:18px}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#065f46;color:#fff;padding:10px 18px;border-radius:8px;z-index:60;display:none}
+.banner{background:#fef3c7;border:1px solid #f59e0b;padding:8px 12px;border-radius:8px;margin:8px 0;font-size:14px}
+table.v{width:100%;border-collapse:collapse;font-size:13px}table.v td,table.v th{border-bottom:1px solid #e5e7eb;padding:4px 6px;text-align:left}
+table.v td.n,table.v th.n{text-align:right}
+#printArea{display:none}
+@media print{
+ body{background:#fff}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block!important;font-family:Arial,sans-serif;color:#000}
+ @page{size:A4;margin:10mm}
+ #printArea h2{margin:0 0 2px;font-size:18px}
+ #printArea .meta{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;border-bottom:2px solid #000;padding-bottom:4px}
+ #printArea table{width:100%;border-collapse:collapse;font-size:11.5px}
+ #printArea th,#printArea td{border:1px solid #444;padding:3px 5px;text-align:left}
+ #printArea th{background:#e5e5e5}
+ #printArea td.n,#printArea th.n{text-align:right}
+ #printArea tr.c td{background:#f0f0f0;font-weight:700}
+ #printArea tr{page-break-inside:avoid}
+ #printArea thead{display:table-header-group}
+ #printArea table.two{table-layout:fixed;font-size:10.5px}
+ #printArea table.two td.gap,#printArea table.two th.gap{border:0;background:#fff}
+ #printArea table.two td.cc{background:#f0f0f0;font-weight:700}
+ #printArea table.two tr.ttl th{border:0;background:#fff;font-size:15px;text-align:left}
+ #printArea table.two tr.shp th{background:#d4d4d4;font-size:12px}
+ #printArea .sig{display:flex;justify-content:space-between;margin-top:30px;font-size:12px}
+ #printArea .sig div{width:30%;border-top:1px solid #000;padding-top:3px;text-align:center}
+}
+@media screen{
+body{background:linear-gradient(180deg,#e6edf6,#eef1f5 40%)fixed;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:linear-gradient(135deg,#12355b,#1d4d80);box-shadow:0 6px 18px rgba(18,53,91,.35);border-bottom:3px solid #0a1f38}
+.tab{border-color:rgba(255,255,255,.28);box-shadow:0 3px 0 rgba(0,0,0,.25);transition:transform .1s,box-shadow .1s}
+.tab:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.tab.on{background:linear-gradient(145deg,#14b8a3,#0f766e);border-color:#0b5e57;box-shadow:0 3px 0 #08403b}
+.card{background:linear-gradient(180deg,#fff,#f4f7fb);border:1px solid #d5deea;border-bottom:3px solid #12355b;box-shadow:0 1px 0 #fff inset,0 6px 14px rgba(16,24,40,.10);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);border-color:#d5deea;border-bottom-color:#0f766e;box-shadow:0 1px 0 #fff inset,0 14px 24px rgba(16,24,40,.18)}
+.btn{background:linear-gradient(180deg,#14b8a3,#0f766e);box-shadow:0 4px 0 #08403b,0 6px 10px rgba(0,0,0,.18);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #08403b}
+.btn.sec{background:linear-gradient(180deg,#fff,#e5e9ef);box-shadow:0 4px 0 #b9c2cf,0 6px 10px rgba(0,0,0,.1)}
+.btn.sec:active{box-shadow:0 1px 0 #b9c2cf}
+.btn.red{background:linear-gradient(180deg,#dc3b3b,#b91c1c);box-shadow:0 4px 0 #7f1212,0 6px 10px rgba(0,0,0,.18)}
+.btn.red:active{box-shadow:0 1px 0 #7f1212}
+.btn.sm{box-shadow:0 3px 0 #08403b}.btn.sm.sec{box-shadow:0 3px 0 #b9c2cf}.btn.sm.red{box-shadow:0 3px 0 #7f1212}
+input,select{box-shadow:inset 0 2px 3px rgba(16,24,40,.10);border-color:#cfd8e3}
+input:focus,select:focus{outline:2px solid #14b8a3;outline-offset:0}
+.cat{background:linear-gradient(180deg,#e8f6f4,#d3ece8);border-left:4px solid #0f766e;box-shadow:0 2px 4px rgba(16,24,40,.08)}
+.item{box-shadow:0 1px 0 #fff inset,0 2px 5px rgba(16,24,40,.07);border-color:#dde4ee}
+.item.done{background:linear-gradient(180deg,#f3fdf7,#e6f8ee);border-color:#34d399}
+.dg,.box,.addbox{box-shadow:0 1px 0 #fff inset,0 8px 20px rgba(16,24,40,.12)}
+.box{box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.foot{box-shadow:0 -6px 16px rgba(16,24,40,.12)}
+.toast{box-shadow:0 8px 20px rgba(0,0,0,.3)}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+ <h1>Warehouse to Production Transfer</h1>
+ <button class="tab" id="tIndex">Home</button>
+ <button class="tab" id="tSaved" style="display:none">Saved Closings</button>
+ <button class="tab" id="tTrs">Transfers 🔒</button>
+</div></header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+
+<div style="text-align:center;font-size:11px;color:#94a3b8;padding:14px 0 70px">Build 04-Dec-2026 17:10</div>
+<div class="modal" id="sureModal"><div class="box">
+ <h3 style="margin-top:0">Are you sure?</h3>
+ <div class="muted" id="sureMsg"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" id="sureNo">No</button><button class="btn" id="sureYes">Yes, save</button></div>
+</div></div>
+<div class="modal" id="pinModal"><div class="box">
+ <h3 style="margin-top:0">Password required</h3>
+ <div class="muted" id="pinMsg"></div>
+ <div class="row"><input type="password" id="pinIn" placeholder="Password" style="flex:1"></div>
+ <div class="err" id="pinErr"></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" id="pinCancel">Cancel</button><button class="btn" id="pinOk">Confirm</button></div>
+</div></div>
+
+<div class="modal" id="itemModal"><div class="box">
+ <h3 style="margin-top:0">Setup &ndash; add new item to a branch</h3>
+ <div class="row"><label style="width:100%">Branch<br><select id="iShop" style="width:100%"></select></label></div>
+ <div class="row"><label style="width:100%">Item name<br><input type="text" id="iName" style="width:100%" autocomplete="off"></label></div>
+ <div class="row"><label style="flex:1">Category<br><input type="text" id="iCat" list="iCats" style="width:100%" placeholder="Pick or type (optional)" autocomplete="off"><datalist id="iCats"></datalist></label>
+  <label>Unit<br><select id="iUnit"><option>PCS</option><option>GM</option><option>ML</option></select></label></div>
+ <div class="row"><label style="width:100%">Admin password<br><input type="password" id="iAdmin" style="width:100%" autocomplete="off"></label></div>
+ <div class="err" id="iErr"></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" id="iCancel">Close</button><button class="btn" id="iSave">Add item</button></div>
+ <div class="muted" style="margin-top:10px">Items added to this branch (tap &#10005; to remove; admin password required):</div>
+ <div id="iList" style="max-height:22vh;overflow:auto"></div>
+</div></div>
+<div class="modal" id="setupModal"><div class="box">
+ <h3 style="margin-top:0">Setup – change shop password</h3>
+ <div class="row"><label style="width:100%">Branch<br><select id="sShop" style="width:100%"></select></label></div>
+ <div class="row"><label style="width:100%">New password<br><input type="password" id="sNew" style="width:100%" autocomplete="off"></label></div>
+ <div class="row"><label class="muted"><input type="checkbox" id="sShow"> Show password</label></div>
+ <div class="row"><label style="width:100%">Admin password<br><input type="password" id="sAdmin" style="width:100%" autocomplete="off"></label></div>
+ <div class="err" id="sErr"></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" id="sCancel">Cancel</button><button class="btn" id="sSave">Change password</button></div>
+</div></div>
+
+<div class="modal" id="viewModal"><div class="box wide">
+ <div id="viewBody"></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn sec" id="vClose">Close</button><button class="btn" id="vPrint">Print</button></div>
+</div></div>
+
+<div class="modal" id="addModal"><div class="box wide">
+ <h3 style="margin-top:0">Add item</h3>
+ <div class="muted" style="margin-bottom:6px">Items you add stay in this shop's list every day. Use ✕ on the closing screen to remove one.</div>
+ <div class="row"><input type="search" id="mQ" placeholder="Search item..." style="flex:1;min-width:160px"><select id="mCat"></select></div>
+ <div id="mList"></div>
+ <div class="row" style="justify-content:space-between"><span class="muted" id="mInfo"></span><button class="btn" id="mDone">Done</button></div>
+</div></div>
+<div id="printArea"></div>
+<input type="file" id="restoreFile" accept=".json" style="display:none">
+
+<script>
+const DATA={"shops":[]};
+const TR_ITEMS={
+ 'Base Item':[['Maida','KG'],['Dubala Cream','PCS']],
+ 'Brownie Item':[],
+ 'Spread Item':[],
+ 'Kunafa Item':[],
+ 'Ice Cream Item':[],
+ 'Chef Item':[]
+};
+Object.keys(TR_ITEMS).forEach(c=>DATA.shops.push({name:'WH to Production - '+c,short:c,full:'Warehouse to Production Transfer - '+c,sec:'wh',tr:1,cats:[c],items:TR_ITEMS[c].map((x,i)=>[c,x[0],x[1],i+1]),extra:[]}));
+const TRK='Warehouse to Production Transfer';
+const PIN='Ramzi@123';
+const LS='transferEntry.records.v1';
+const DRAFT='transferEntry.draft.v2.';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function loadRec(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
+function saveRec(r){try{localStorage.setItem(LS,JSON.stringify(r));return true}catch(e){alert('Could not save in this browser (storage blocked or full).');return false}}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fdate(s){const [y,m,d]=s.split('-');return d+' '+MON[+m-1]+' '+y}
+function ftime(iso){const d=new Date(iso);return fdate(todayStrOf(d))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function todayStrOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fnum(n){return (+n).toLocaleString('en-US',{maximumFractionDigits:3})}
+function kgText(q,u){return u==='GM'?fnum(q/1000)+' Kg':''}
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)}
+
+/* ---------- password ---------- */
+let pinCb=null,pinCheck=null;
+function askPin(msg,cb,check){pinCb=cb;pinCheck=check||(v=>v===PIN);$('pinMsg').textContent=msg;$('pinIn').value='';$('pinErr').textContent='';$('pinModal').classList.add('on');setTimeout(()=>$('pinIn').focus(),50)}
+function pinSubmit(){if(pinCheck($('pinIn').value)){$('pinModal').classList.remove('on');const f=pinCb;pinCb=null;f&&f()}else{$('pinErr').textContent='Wrong password.';$('pinIn').value='';$('pinIn').focus()}}
+$('pinOk').onclick=pinSubmit;
+$('pinIn').onkeydown=e=>{if(e.key==='Enter')pinSubmit()};
+$('pinCancel').onclick=()=>{$('pinModal').classList.remove('on');pinCb=null};
+
+/* ---------- shop passwords ---------- */
+const PWK='transferEntry.pw.v1',DEFAULT_PW='1515';
+function hp(s){let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))>>>0;return 'h'+h}
+function pwMap(){try{return JSON.parse(localStorage.getItem(PWK))||{}}catch(e){return {}}}
+function pwOk(shop,v){const m=pwMap();return hp(v)===(m[shop]||hp(DEFAULT_PW))}
+function openSetup(){
+ $('sShop').innerHTML=DATA.shops.filter(s=>!s.tr).map(s=>'<option>'+esc(s.name)+'</option>').join('')+'<option>'+esc(TRK)+'</option>';
+ $('sNew').value='';$('sAdmin').value='';$('sErr').textContent='';$('sShow').checked=false;$('sNew').type='password';
+ $('setupModal').classList.add('on');
+}
+$('sShow').onchange=e=>{$('sNew').type=e.target.checked?'text':'password'};
+$('sCancel').onclick=()=>$('setupModal').classList.remove('on');
+$('sSave').onclick=()=>{
+ const shop=$('sShop').value,np=$('sNew').value,ad=$('sAdmin').value;
+ if(!np.trim()){$('sErr').textContent='Enter the new password.';return}
+ if(ad!==PIN){$('sErr').textContent='Wrong admin password.';$('sAdmin').value='';return}
+ const m=pwMap();m[shop]=hp(np);
+ try{localStorage.setItem(PWK,JSON.stringify(m))}catch(e){$('sErr').textContent='Could not save in this browser.';return}
+ $('setupModal').classList.remove('on');toast('Password changed for '+shop);
+};
+
+/* ---------- custom items per branch (admin) ---------- */
+const CIK='transferEntry.custom.v1',CIT='transferEntry.custom.t';
+function custMap(){try{return JSON.parse(localStorage.getItem(CIK))||{}}catch(e){return {}}}
+function applyCustom(){
+ const cm=custMap();
+ DATA.shops.forEach(s=>{
+  s.items=s.items.filter(i=>!i.cu);
+  (cm[s.name]||[]).forEach(it=>{
+   if(s.items.some(x=>x[1].toLowerCase()===it[1].toLowerCase())||s.extra.some(x=>x[1].toLowerCase()===it[1].toLowerCase()))return;
+   const a=[it[0],it[1],it[2]];a.cu=1;s.items.push(a);
+  });
+ });
+}
+applyCustom();
+function openItemSetup(){
+ $('iShop').innerHTML=DATA.shops.map(s=>'<option>'+esc(s.name)+'</option>').join('');
+ $('iName').value='';$('iCat').value='';$('iAdmin').value='';$('iErr').textContent='';
+ itemRefresh();$('itemModal').classList.add('on');
+}
+function itemRefresh(){
+ const s=DATA.shops.find(x=>x.name===$('iShop').value);if(!s)return;
+ $('iCats').innerHTML=[...new Set((s.cats||[]).concat(s.items.concat(s.extra).map(x=>x[0])))].sort().map(c=>'<option value="'+esc(c)+'">').join('');
+ const cm=custMap()[s.name]||[];
+ $('iList').innerHTML=cm.length?cm.map((it,i)=>'<div class="rec" style="padding:4px 0"><div class="t">'+esc(it[1])+' <span class="muted">· '+esc(it[0])+' · '+esc(it[2])+'</span></div><button class="btn red sm" data-ri="'+i+'">&#10005;</button></div>').join(''):'<div class="muted">None yet.</div>';
+ $('iList').querySelectorAll('[data-ri]').forEach(b=>b.onclick=()=>{
+  if($('iAdmin').value!==PIN){$('iErr').textContent='Enter the admin password above to remove an item.';return}
+  const m=custMap(),a=m[s.name]||[];a.splice(+b.dataset.ri,1);m[s.name]=a;itemCommit(m,'Item removed');itemRefresh();
+ });
+}
+function itemCommit(m,msg){
+ try{localStorage.setItem(CIK,JSON.stringify(m));localStorage.setItem(CIT,String(Date.now()))}catch(e){$('iErr').textContent='Could not save in this browser.';return}
+ applyCustom();$('iErr').textContent='';
+ if(window.hasSyncToken&&window.hasSyncToken()){Promise.resolve(window.syncNow()).then(()=>toast(msg+' and synced to all devices'))}
+ else toast(msg+' on this device only - sync is not set up');
+}
+$('iShop').onchange=itemRefresh;
+$('iCancel').onclick=()=>$('itemModal').classList.remove('on');
+$('iSave').onclick=()=>{
+ const shop=$('iShop').value,n=$('iName').value.trim().replace(/\s+/g,' '),c=($('iCat').value.trim()||'New Items'),u=$('iUnit').value;
+ if(!n){$('iErr').textContent='Enter the item name.';return}
+ if($('iAdmin').value!==PIN){$('iErr').textContent='Wrong admin password.';$('iAdmin').value='';return}
+ const s=DATA.shops.find(x=>x.name===shop);
+ if(s.items.concat(s.extra).some(x=>x[1].toLowerCase()===n.toLowerCase())){$('iErr').textContent='This item already exists in '+shop+'.';return}
+ const m=custMap();(m[shop]=m[shop]||[]).push([c,n,u]);
+ itemCommit(m,'Item added');$('iName').value='';itemRefresh();
+};
+
+/* ---------- navigation ---------- */
+let view='index',cur=null,sf={date:'',shop:'',q:''},viewRec=null;
+function go(v){view=v;$('app').style.maxWidth='';$('tIndex').classList.toggle('on',v==='index'||v==='entry'||v==='tr');$('tSaved').classList.toggle('on',v==='saved');$('tTrs').classList.toggle('on',v==='trs');
+ if(v==='index')renderIndex();else if(v==='tr')renderTransfer();else if(v==='trs')renderTransfers();else if(v==='saved')renderSaved();window.scrollTo(0,0)}
+$('tIndex').onclick=()=>go('index');$('tSaved').onclick=()=>go('saved');$('tTrs').onclick=()=>{if(view==='trs')return;askPin('Enter the '+TRK+' password to open Transfers.',()=>go('trs'),v=>pwOk(TRK,v))};
+
+/* ---------- index ---------- */
+function renderIndex(){
+ const rec=loadRec(),t=todayStr();
+ let h='<div class="row"><div class="muted" style="flex:1">Open the transfer with its password. Day-closed transfers are on the "Transfers" tab.</div><button class="btn sec sm" id="bSetup">⚙ Setup (change password)</button><button class="btn sec sm" id="bItem">＋ Setup (add new item)</button></div>';
+ const card=(s,i)=>{
+  const mine=Object.values(rec).filter(r=>r.shop===s.name).sort((a,b)=>b.date.localeCompare(a.date));
+  const td=rec[s.name+'|'+t];
+  return '<div class="card" data-i="'+i+'"><h3>'+(s.tr?'📦 ':'🔒 ')+esc(s.name)+'</h3><div class="muted">'+s.items.length+' items'+(s.extra.length?' (+'+s.extra.length+' can be added)':'')+'</div>'+
+   (td?'<div class="ok">✓ Today saved ('+td.items.length+' items)</div>':'<div class="no">Not saved today</div>')+
+   '<div class="muted">'+(mine[0]?(s.tr?'Last transfer: ':'Last closing: ')+fdate(mine[0].date):(s.tr?'No transfer saved yet':'No closing saved yet'))+'</div></div>';};
+ const secs={'':[],bekd:[],coffee:[],wh:[]};DATA.shops.forEach((s,i)=>secs[s.coffee?'coffee':(s.sec||'')].push(card(s,i)));
+ h+='<div class="grid">'+secs[''].join('')+'</div>';
+ if(secs.bekd.length)h+='<h3 class="sec">Bek-d branches</h3><div class="grid">'+secs.bekd.join('')+'</div>';
+ if(secs.coffee.length)h+='<h3 class="sec">☕ Coffee branches</h3><div class="grid">'+secs.coffee.join('')+'</div>';
+ if(secs.wh.length)h+='<div class="grid"><div class="card" id="cTr"><h3>🔒 Warehouse to Production Transfer</h3><div class="muted">'+secs.wh.length+' sections: '+DATA.shops.filter(z=>z.tr).map(z=>esc(z.short)).join(', ')+'</div>'+(()=>{const n=Object.values(rec).filter(r=>r.tr&&!r.dc).length;return n?'<div class="no">'+n+' transfer'+(n>1?'s':'')+' waiting for Day Close</div>':'<div class="ok">No pending transfers</div>'})()+'</div></div>';
+ $('app').innerHTML=h;
+ if($('cTr'))$('cTr').onclick=()=>askPin('Enter the password for '+TRK+'.',()=>go('tr'),v=>pwOk(TRK,v));
+ document.querySelectorAll('.card[data-i]').forEach(c=>c.onclick=()=>{const i=+c.dataset.i,s=DATA.shops[i];if(s.tr){openEntry(i);return}askPin('Enter the password for '+s.name+'.',()=>openEntry(i),v=>pwOk(s.name,v))});
+ $('bSetup').onclick=openSetup;$('bItem').onclick=openItemSetup;
+}
+
+/* ---------- transfer photos ---------- */
+const PHQ='transferEntry.photoPending',PHURL='https://raw.githubusercontent.com/Wafflebar-Reports/Daily-Closing/main/transfers/photos/';
+function phDb(){return new Promise((res,rej)=>{const q=indexedDB.open('transferPhotos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function phPut(n,d){const db=await phDb();return new Promise((res,rej)=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(d,n);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+async function phGet(n){try{const db=await phDb();return await new Promise(res=>{const q=db.transaction('p').objectStore('p').get(n);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+function phPending(){try{return JSON.parse(localStorage.getItem(PHQ))||[]}catch(e){return []}}
+function phQueue(n){const a=phPending();if(!a.includes(n))a.push(n);try{localStorage.setItem(PHQ,JSON.stringify(a))}catch(e){}}
+function phDone(n){try{localStorage.setItem(PHQ,JSON.stringify(phPending().filter(x=>x!==n)))}catch(e){}}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=1100,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.65))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+async function showPhotos(r){
+ const list=r.dc?(r.parts||[]).map((p,i)=>({n:p.photo,l:'Transfer '+(i+1)+(p.by?' – '+p.by:'')+(p.at?' – '+ftime(p.at):'')})):r.photo?[{n:r.photo,l:'Transfer photo'}]:[];
+ const ph=list.filter(x=>x.n);if(!ph.length)return;
+ const box=document.createElement('div');box.innerHTML='<h4 style="margin:14px 0 6px">Photos</h4><div style="display:flex;flex-wrap:wrap;gap:10px"></div>';
+ $('viewBody').appendChild(box);const g=box.lastChild;
+ for(const x of ph){let src=(await phGet(x.n))||PHURL+encodeURIComponent(x.n);if(src.startsWith('data:')){try{src=URL.createObjectURL(await (await fetch(src)).blob())}catch(e){}}
+  const a=document.createElement('a');a.href=src;a.target='_blank';a.style.cssText='display:block;width:150px;font-size:11px;color:#475569;text-decoration:none';
+  a.innerHTML='<img src="'+src+'" style="width:150px;height:150px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1" alt="Photo not available yet"><div>'+esc(x.l)+'</div>';g.appendChild(a)}
+}
+
+/* ---------- warehouse transfer ---------- */
+function trPending(){return Object.values(loadRec()).filter(r=>r.tr&&!r.dc).sort((a,b)=>a.date.localeCompare(b.date)||a.shop.localeCompare(b.shop)||String(a.savedAt).localeCompare(String(b.savedAt)))}
+function secName(shop){const s=DATA.shops.find(z=>z.name===shop);return s&&s.short||shop}
+function trRow(r,edit){return '<div class="rec"><div class="t"><b>'+esc(secName(r.shop))+'</b><div class="muted">'+r.items.length+' items'+(r.dc?' · '+(r.parts||[]).length+' transfer'+((r.parts||[]).length>1?'s':'')+' combined':'')+' · '+(r.by?'by '+esc(r.by)+' · ':'')+(r.dc?'day closed '+ftime(r.updatedAt):'saved '+ftime(r.savedAt))+'</div></div>'+
+ '<button class="btn sec sm" data-a="view" data-id="'+esc(r.id)+'">View</button><button class="btn sec sm" data-a="print" data-id="'+esc(r.id)+'">Print</button>'+
+ (edit?'<button class="btn sm" data-a="edit" data-id="'+esc(r.id)+'">Edit 🔒</button>':'')+'<button class="btn red sm" data-a="del" data-id="'+esc(r.id)+'">Delete 🔒</button></div>'}
+function renderTransfer(){
+ const pend=trPending();
+ let h='<div class="row" style="margin:4px 0"><button class="btn sec sm" id="tBack">← Back to shops</button><h2 style="margin:0;font-size:18px">🏭 Warehouse to Production Transfer</h2><span style="flex:1"></span><button class="btn red" id="bDC"'+(pend.length?'':' disabled style="opacity:.5"')+'>Day Close</button></div><div class="muted" style="margin-bottom:10px">Choose a section to enter a transfer. You can save as many transfers as needed during the day, then press Day Close.</div><div class="grid">';
+ DATA.shops.forEach((s,i)=>{if(!s.tr)return;
+  const n=pend.filter(r=>r.shop===s.name).length;
+  h+='<div class="card" data-ti="'+i+'"><h3>'+esc(s.short)+'</h3><div class="muted">'+s.items.length+' items</div>'+
+   (n?'<div class="no">'+n+' transfer'+(n>1?'s':'')+' waiting for Day Close</div>':'<div class="ok">Nothing pending</div>')+'</div>'});
+ h+='</div><h3 class="sec">Transfers waiting for Day Close</h3>';
+ if(!pend.length)h+='<div class="card" style="cursor:default">No pending transfers. Day-closed transfers are on the "Transfers" tab.</div>';
+ [...new Set(pend.map(r=>r.date))].forEach(d=>{const rs=pend.filter(r=>r.date===d);
+  h+='<div class="dg"><h4>'+fdate(d)+' <span class="muted">· '+rs.length+' transfer'+(rs.length>1?'s':'')+'</span></h4>'+rs.map(r=>trRow(r,true)).join('')+'</div>'});
+ $('app').innerHTML=h;
+ $('tBack').onclick=()=>go('index');
+ document.querySelectorAll('.card[data-ti]').forEach(c=>c.onclick=()=>openEntry(+c.dataset.ti));
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.id));
+ $('bDC').onclick=dayClose;
+}
+function dayClose(){
+ const pend=trPending();if(!pend.length)return;
+ const ds=[...new Set(pend.map(r=>r.date))];
+ $('sureMsg').textContent='Day Close will combine '+pend.length+' transfer'+(pend.length>1?'s':'')+' ('+ds.map(fdate).join(', ')+') into one entry per section and move them to the Transfers tab.';
+ $('sureYes').textContent='Yes, close day';
+ $('sureNo').onclick=()=>{$('sureModal').classList.remove('on');$('sureYes').textContent='Yes, save'};
+ $('sureYes').onclick=()=>{$('sureModal').classList.remove('on');$('sureYes').textContent='Yes, save';
+  const all=loadRec(),now=new Date().toISOString(),grp={};
+  pend.forEach(r=>{(grp[r.shop+'|'+r.date]=grp[r.shop+'|'+r.date]||[]).push(r)});
+  Object.keys(grp).forEach(g=>{
+   const rs=grp[g],cid=g+'|DC',old=all[cid];
+   const parts=(old&&old.parts||[]).concat(rs.map(r=>({by:r.by||'',at:r.savedAt,items:r.items,photo:r.photo||null})));
+   const m=new Map();parts.forEach(p=>p.items.forEach(x=>{const k=x.c+'||'+x.n;if(!m.has(k))m.set(k,{c:x.c,n:x.n,u:x.u,q:0});m.get(k).q=+(m.get(k).q+(+x.q||0)).toFixed(3)}));
+   const by=[...new Set(parts.map(p=>p.by).filter(Boolean))].join(', ');
+   all[cid]={id:cid,shop:rs[0].shop,date:rs[0].date,tr:1,dc:1,by,savedAt:(old&&old.savedAt)||now,updatedAt:now,items:[...m.values()],parts};
+   rs.forEach(r=>delete all[r.id]);
+  });
+  if(saveRec(all)){toast('Day closed – '+Object.keys(grp).length+' section'+(Object.keys(grp).length>1?'s':'')+' moved to Transfers');go('trs')}
+ };
+ $('sureModal').classList.add('on');
+}
+let tf={date:'',shop:''};
+function renderTransfers(){
+ const all=Object.values(loadRec()).filter(r=>r.tr&&r.dc);
+ const dates=[...new Set(all.map(r=>r.date))].sort().reverse(),secs=DATA.shops.filter(s=>s.tr);
+ let h='<div class="row"><select id="tfD"><option value="">All dates</option>'+dates.map(d=>'<option value="'+d+'"'+(tf.date===d?' selected':'')+'>'+fdate(d)+'</option>').join('')+'</select>'+
+  '<select id="tfS"><option value="">All sections</option>'+secs.map(s=>'<option value="'+esc(s.name)+'"'+(tf.shop===s.name?' selected':'')+'>'+esc(s.short)+'</option>').join('')+'</select><span style="flex:1"></span>'+
+  '<button class="btn sm" id="tfGo">Open Transfer</button></div>';
+ const pn=trPending().length;if(pn)h+='<div class="banner">'+pn+' transfer'+(pn>1?'s are':' is')+' still waiting for Day Close.</div>';
+ const list=all.filter(r=>(!tf.date||r.date===tf.date)&&(!tf.shop||r.shop===tf.shop));
+ if(!list.length)h+='<div class="card" style="cursor:default">No day-closed transfers yet.</div>';
+ [...new Set(list.map(r=>r.date))].sort().reverse().forEach(d=>{
+  const rs=list.filter(r=>r.date===d).sort((a,b)=>secs.findIndex(s=>s.name===a.shop)-secs.findIndex(s=>s.name===b.shop));
+  h+='<div class="dg"><h4>'+fdate(d)+' <span class="muted">· '+rs.length+' section'+(rs.length>1?'s':'')+'</span></h4>'+rs.map(r=>trRow(r,false)).join('')+'</div>'});
+ $('app').innerHTML=h;
+ $('tfD').onchange=e=>{tf.date=e.target.value;renderTransfers()};$('tfS').onchange=e=>{tf.shop=e.target.value;renderTransfers()};
+ $('tfGo').onclick=()=>go('tr');
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.id));
+}
+
+/* ---------- entry ---------- */
+const ADDK='transferEntry.added.v1';
+function addedMap(){try{return JSON.parse(localStorage.getItem(ADDK))||{}}catch(e){return {}}}
+function persistAdd(shop,k){const m=addedMap(),a=m[shop]||[];if(!a.includes(k))a.push(k);m[shop]=a;try{localStorage.setItem(ADDK,JSON.stringify(m))}catch(e){}}
+function persistRemove(shop,k){const m=addedMap();m[shop]=(m[shop]||[]).filter(x=>x!==k);try{localStorage.setItem(ADDK,JSON.stringify(m))}catch(e){}}
+function filled(k){if((cur.vals[k]||'')!==''||(cur.lvals[k]||'')!=='')return true;const o=cur.xv[k];return !!o&&Object.keys(o).some(z=>(o[z]||'')!=='')}
+function xcolsOf(r){if(!r.items.some(x=>x.x))return null;const s=DATA.shops.find(z=>z.name===r.shop);return (s&&s.xc)||null}
+function xgrp(xc,f){let h='',cur=null,buf='';xc.forEach(c=>{if(cur!==null&&c[2]!==cur){h+='<span class="xgp">'+buf+'</span>';buf=''}cur=c[2];buf+=f(c)});if(buf)h+='<span class="xgp">'+buf+'</span>';return h}
+function xgroups(xc){const g=[];xc.forEach(c=>{const l=g[g.length-1];if(l&&l[0]===c[2])l[1]++;else g.push([c[2],1])});return g}
+function ikey(it){return it[0]+'||'+it[1]}
+function sortList(a){return a.sort((x,y)=>x[0].toLowerCase().localeCompare(y[0].toLowerCase())||((x[3]!==undefined&&y[3]!==undefined)?x[3]-y[3]:x[1].toLowerCase().localeCompare(y[1].toLowerCase())))}
+function catOrder(s){if(s.cats)cur.list.sort((a,b)=>{const x=s.cats.indexOf(a[0]),y=s.cats.indexOf(b[0]);return (x<0?99:x)-(y<0?99:y)})}
+function openEntry(si,editRec){
+ const s=DATA.shops[si];
+ cur={si,date:'',by:'',vals:{},lvals:{},xv:{},editId:null,list:s.items.slice(),added:{}};
+ const pool={};s.extra.forEach(it=>pool[ikey(it)]=it);
+ const addByKey=k=>{if(pool[k]&&!cur.list.some(x=>ikey(x)===k)){cur.list.push(pool[k]);cur.added[k]=1}};
+ if(editRec){
+  cur.editId=editRec.id;cur.date=editRec.date;cur.by=editRec.by||'';cur.oldPhoto=editRec.photo||null;
+  editRec.items.forEach(x=>{const k=x.c+'||'+x.n;cur.vals[k]=String(x.q);if(x.l!==undefined)cur.lvals[k]=String(x.l);if(x.x){cur.xv[k]={};Object.keys(x.x).forEach(z=>cur.xv[k][z]=String(x.x[z]))}if(!cur.list.some(i=>ikey(i)===k)){cur.list.push([x.c,x.n,x.u]);cur.added[k]=1}});
+ }else{
+  try{const d=JSON.parse(localStorage.getItem(DRAFT+s.name));if(d){cur.by=d.by||'';cur.vals=d.vals||{};cur.lvals=d.lvals||{};cur.xv=d.xv||{};(d.added||[]).forEach(addByKey)}}catch(e){}
+ }
+ (addedMap()[s.name]||[]).forEach(addByKey);
+ sortList(cur.list);catOrder(s);
+ view='entry';$('tIndex').classList.add('on');$('tSaved').classList.remove('on');renderEntry();window.scrollTo(0,0);
+}
+function prevMap(s){
+ const rec=Object.values(loadRec()).filter(r=>r.shop===s.name&&(!cur.date||r.date<cur.date)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const m={};if(rec)rec.items.forEach(x=>m[x.c+'||'+x.n]=x.q);return {m,date:rec&&rec.date};
+}
+function poolLeft(){const s=DATA.shops[cur.si],have={};cur.list.forEach(it=>have[ikey(it)]=1);return s.extra.filter(it=>!have[ikey(it)])}
+let vmode=(function(){try{return localStorage.getItem('transferEntry.vmode')==='list'?'list':'window'}catch(e){return 'window'}})();
+let addedNow=0;
+function openAdd(){addedNow=0;$('mQ').value='';$('mCat').innerHTML='';renderAddList();$('addModal').classList.add('on');setTimeout(()=>$('mQ').focus(),50)}
+function renderAddList(){
+ const s=DATA.shops[cur.si],left=poolLeft(),sel=$('mCat').value;
+ const cats=[...new Set(left.map(x=>x[0]))].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
+ $('mCat').innerHTML='<option value="">All categories</option>'+cats.map(c=>'<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>').join('');
+ const q=$('mQ').value.trim().toLowerCase(),c=$('mCat').value;
+ const m=sortList(left.filter(it=>(!q||it[1].toLowerCase().includes(q))&&(!c||it[0]===c)));
+ let h='',last='';
+ m.forEach(it=>{if(it[0]!==last){last=it[0];h+='<div class="cat">'+esc(it[0])+'</div>'}
+  h+='<div class="item ares" data-k="'+esc(ikey(it))+'"><div class="nm">'+esc(it[1])+'</div><button class="btn sm">Add</button></div>'});
+ const box=$('mList'),st=box.scrollTop;
+ box.innerHTML=h||'<div class="muted" style="padding:10px">No items found.</div>';
+ box.style.cssText='max-height:55vh;overflow:auto';box.scrollTop=st;
+ $('mInfo').textContent=m.length+' items shown'+(addedNow?' · '+addedNow+' added':'');
+ box.querySelectorAll('.ares').forEach(r=>r.onclick=()=>{const k=r.dataset.k,it=s.extra.find(x=>ikey(x)===k);if(!it)return;cur.list.push(it);cur.added[k]=1;sortList(cur.list);catOrder(s);addedNow++;persistAdd(s.name,k);draft();renderAddList()});
+}
+$('mQ').oninput=renderAddList;$('mCat').onchange=renderAddList;
+$('mDone').onclick=()=>{$('addModal').classList.remove('on');if(addedNow)renderEntry(true)};
+function renderEntry(keepScroll){
+ const y=window.scrollY;$('app').style.maxWidth=vmode==='list'?'1000px':'none';
+ const s=DATA.shops[cur.si],pv=prevMap(s),cf=!!s.coffee,xc=s.xc||null;
+ const cats=[...new Set(cur.list.map(x=>x[0]))];
+ let h='<div class="row" style="margin:4px 0"><button class="btn sec sm" id="eBack">← '+(s.tr?'Back to Transfer':'Back to shops')+'</button><h2 style="margin:0;font-size:18px">'+esc(s.name)+'</h2></div>';
+ if(cur.editId)h+='<div class="banner">Editing a saved closing. Saving will replace it.</div>';
+ h+='<div class="row top"><label>'+(s.tr?'Transfer date':'Closing date')+' <input type="date" id="eDate" value="'+cur.date+'" style="'+(cur.date?'':'border:2px solid #dc2626')+'"></label>'+
+  '<label>'+(s.tr?'Transferred by':'Counted by')+' <input type="text" id="eBy" placeholder="Name" value="'+esc(cur.by)+'" style="width:130px"></label>'+
+  (s.tr?'<label class="btn '+(cur.photo||cur.oldPhoto?'sec ':'red ')+'sm" style="cursor:pointer">📷 '+(cur.photo||cur.oldPhoto?'Retake photo':'Take photo (required)')+'<input type="file" accept="image/*" capture="environment" id="phIn" style="display:none"></label>'+(cur.photo?'<img src="'+cur.photo.data+'" style="height:44px;border-radius:6px;border:1px solid #cbd5e1">':cur.oldPhoto?'<span class="ok">✓ Photo attached</span>':''):'')+
+  (s.extra.length?'<button class="btn" id="aBtn">+ Add item</button><span class="muted">'+poolLeft().length+' more available</span>':'')+
+  '<input type="search" id="eQ" placeholder="Search in list..." style="flex:1;min-width:140px"><select id="eCat"><option value="">All categories</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select>'+
+  '<button class="btn sec sm" id="eZero">Fill blanks with 0</button>'+
+  '<span class="vt"><button class="btn sm '+(vmode==='list'?'':'sec')+'" id="vList">List view</button><button class="btn sm '+(vmode==='window'?'':'sec')+'" id="vWin">Window view</button></span></div>';
+ if(pv.date)h+='<div class="muted">Grey numbers show the previous saved closing ('+fdate(pv.date)+').</div>';
+ const cc={};cur.list.forEach(i=>cc[i[0]]=(cc[i[0]]||0)+1);
+ let last='';
+ h+='<div class="cols'+(xc?' xg xg'+xc.length+(vmode==='list'?' lst':''):vmode==='list'?' lst':'')+'">';
+ const xgh=xc?'<div class="xgh"><span class="sp"></span>'+xgroups(xc).map(g=>'<span class="xgp"><span class="g" style="width:'+(g[1]*68-6)+'px">'+esc(g[0])+'</span></span>').join('')+'</div>':'';
+ cur.list.forEach(it=>{
+  const k=ikey(it);
+  if(it[0]!==last){if(last)h+='</div>';last=it[0];h+='<div class="catbox'+(cc[it[0]]>14?' big':'')+'" data-cat="'+esc(it[0])+'">'+xgh+'<div class="cat'+((cf||xc)?' cf':'')+'"><span class="t">'+esc(it[0])+'</span>'+(cf?'<span class="h">Packed</span><span class="h">Loose</span>':'')+(xc?xgrp(xc,c=>'<span class="h">'+(c[3]?'<i>'+esc(c[3])+'</i>':'')+esc(c[1].replace(' Item',''))+'</span>'):'')+'</div>'}
+  const v=cur.vals[k]||'',lv=cur.lvals[k]||'',p=pv.m[k];
+  const rmb=cur.added[k]?'<button class="btn sec sm rm" data-k="'+esc(k)+'" title="Remove from list">✕</button>':'';
+  if(xc)h+='<div class="item'+(filled(k)?' done':'')+'" data-cat="'+esc(it[0])+'" data-s="'+esc(it[1].toLowerCase())+'"><div class="nm">'+esc(it[1])+rmb+'</div>'+
+   xgrp(xc,c=>'<input type="text" inputmode="decimal" data-k="'+esc(k)+'" data-x="'+c[0]+'" value="'+esc((cur.xv[k]||{})[c[0]]||'')+'" placeholder="0" title="'+esc(c[2]+' - '+c[1])+'">')+'</div>';
+  else if(cf)h+='<div class="item'+((v!==''||lv!=='')?' done':'')+'" data-cat="'+esc(it[0])+'" data-s="'+esc(it[1].toLowerCase())+'"><div class="nm">'+esc(it[1])+rmb+'</div>'+
+   '<input type="text" inputmode="decimal" data-k="'+esc(k)+'" data-f="p" value="'+esc(v)+'" placeholder="0" title="Packed">'+
+   '<input type="text" inputmode="decimal" data-k="'+esc(k)+'" data-f="l" value="'+esc(lv)+'" placeholder="0" title="Loose"></div>';
+  else h+='<div class="item'+(v!==''?' done':'')+'" data-cat="'+esc(it[0])+'" data-s="'+esc(it[1].toLowerCase())+'"><div class="nm">'+esc(it[1])+'</div>'+
+   '<div class="pv">'+(p!==undefined?'prev '+fnum(p):'')+'</div>'+
+   '<input type="text" inputmode="decimal" data-k="'+esc(k)+'" value="'+esc(v)+'" placeholder="0">'+rmb+'</div>';
+ });
+ if(last)h+='</div>';
+ if(s.cats)s.cats.filter(c=>!cc[c]).forEach(c=>{h+='<div class="catbox" data-cat="'+esc(c)+'"><div class="cat"><span class="t">'+esc(c)+'</span></div><div class="item" data-cat="'+esc(c)+'" data-s=""><div class="nm muted">No items yet</div></div></div>'});
+ h+='</div>';
+ h+='<div class="foot"><span id="eCount" class="muted"></span><button class="btn" id="eSave">'+(s.tr?'Save Transfer':'Save Closing')+' &amp; Print</button></div>';
+ $('app').innerHTML=h;
+ $('eBack').onclick=()=>go(s.tr?'tr':'index');
+ $('eDate').onchange=e=>{cur.date=e.target.value;renderEntry()};
+ $('eBy').oninput=e=>{cur.by=e.target.value;draft()};
+ if($('phIn'))$('phIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{cur.photo={data:await shrink(f)};renderEntry(true);toast('Photo added')}catch(x){alert('Could not read the photo. Please try again.')}};
+ $('eQ').oninput=filt;$('eCat').onchange=filt;
+ $('eZero').onclick=()=>{if(!confirm('Set all empty items to 0?'))return;cur.list.forEach(it=>{const k=ikey(it);if((cur.vals[k]||'')==='')cur.vals[k]='0';if(DATA.shops[cur.si].coffee&&(cur.lvals[k]||'')==='')cur.lvals[k]='0';const xc2=DATA.shops[cur.si].xc;if(xc2){const o=cur.xv[k]=cur.xv[k]||{};xc2.forEach(c=>{if((o[c[0]]||'')==='')o[c[0]]='0'})}});draft();renderEntry(true)};
+ $('eSave').onclick=doSave;
+ $('vList').onclick=()=>setV('list');$('vWin').onclick=()=>setV('window');
+ if($('aBtn'))$('aBtn').onclick=openAdd;
+ document.querySelectorAll('.item input').forEach(inp=>{
+  inp.oninput=()=>{const k=inp.dataset.k;if(inp.dataset.x){(cur.xv[k]=cur.xv[k]||{})[inp.dataset.x]=inp.value.trim()}else(inp.dataset.f==='l'?cur.lvals:cur.vals)[k]=inp.value.trim();inp.parentNode.classList.toggle('done',filled(k));count();draft()};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const all=[...document.querySelectorAll('.cols .item')].filter(r=>r.style.display!=='none').flatMap(r=>[...r.querySelectorAll('input')]);const i=all.indexOf(inp);if(all[i+1])all[i+1].focus()}};
+ });
+ document.querySelectorAll('.rm').forEach(b=>b.onclick=()=>{const k=b.dataset.k;cur.list=cur.list.filter(x=>ikey(x)!==k);delete cur.vals[k];delete cur.lvals[k];delete cur.xv[k];delete cur.added[k];persistRemove(DATA.shops[cur.si].name,k);draft();renderEntry(true)});
+ count();
+ if(keepScroll)window.scrollTo(0,y);
+}
+function setV(m){vmode=m;try{localStorage.setItem('transferEntry.vmode',m)}catch(e){}renderEntry(true)}
+function count(){const n=cur.list.filter(it=>filled(ikey(it))).length;$('eCount').textContent='Entered '+n+' / '+cur.list.length}
+function draft(){if(cur.editId)return;try{localStorage.setItem(DRAFT+DATA.shops[cur.si].name,JSON.stringify({by:cur.by,vals:cur.vals,lvals:cur.lvals,xv:cur.xv,added:Object.keys(cur.added)}))}catch(e){}}
+function filt(){
+ const q=$('eQ').value.trim().toLowerCase(),c=$('eCat').value;
+ document.querySelectorAll('.catbox').forEach(bx=>{let any=false;
+  bx.querySelectorAll('.item').forEach(r=>{const ok=(!q||r.dataset.s.includes(q))&&(!c||r.dataset.cat===c);r.style.display=ok?'':'none';if(ok)any=true});
+  bx.style.display=any?'':'none'});
+}
+function doSave(){
+ const s=DATA.shops[cur.si];
+ if(!cur.date){alert('Please select the closing date first.');$('eDate').focus();window.scrollTo(0,0);return}
+ const items=[];let bad=null;
+ const cf=!!s.coffee,xc=s.xc||null;cur.list.forEach(it=>{const k=ikey(it),v=(cur.vals[k]||'').trim(),lv=cf?(cur.lvals[k]||'').trim():'';const xo=cur.xv[k]||{};const xany=xc&&xc.some(c=>(xo[c[0]]||'').trim()!=='');if(v===''&&lv===''&&!xany)return;const cn=t=>{t=String(t||'').trim().replace(/,/g,'');return t===''?0:Number(t)};const n=cn(v),l=cn(lv);if(isNaN(n)||isNaN(l)){bad=it[1];return}const o={c:it[0],n:it[1],u:it[2],q:n};if(cf)o.l=l;if(xc){o.x={};for(const c of xc){const z=cn(xo[c[0]]);if(isNaN(z)){bad=it[1];return}o.x[c[0]]=z}}items.push(o)});
+ if(bad){alert('Invalid number for: '+bad);return}
+ if(!items.length){alert('Enter at least one item.');return}
+ if(s.tr&&!cur.photo&&!cur.oldPhoto){alert('Please take a photo of the transfer first. A transfer cannot be saved without a photo.');return}
+ const id=s.tr?(cur.editId||s.name+'|'+cur.date+'|'+Date.now()):s.name+'|'+cur.date,rec=loadRec();
+ const finish0=()=>{
+  const r=loadRec(),old=r[cur.editId||id];
+  if(cur.editId&&cur.editId!==id)delete r[cur.editId];
+  const now=new Date().toISOString();
+  r[id]={id,shop:s.name,date:cur.date,by:cur.by.trim(),savedAt:(old&&old.savedAt)||now,updatedAt:now,items};if(s.tr){r[id].tr=1;r[id].tx=id.split('|')[2]||String(Date.now());r[id].photo=cur.oldPhoto||null;if(cur.photo){const pn=id.replace(/[^A-Za-z0-9]+/g,'-')+'-'+Date.now()+'.jpg';r[id].photo=pn;phPut(pn,cur.photo.data).then(()=>{phQueue(pn);if(window.syncNow)window.syncNow()}).catch(()=>alert('Photo could not be stored on this device.'))}}
+  if(!saveRec(r))return;
+  try{localStorage.removeItem(DRAFT+s.name)}catch(e){}
+  const saved=r[id];toast(s.tr?'Transfer saved':'Closing saved');go(s.tr?'tr':'saved');setTimeout(()=>printRec(saved),200);
+ };
+ const finish=()=>{if(!s.tr&&rec[id]&&cur.editId!==id)askPin('A closing for '+s.name+' on '+fdate(cur.date)+' is already saved. Enter password to replace it.',finish0);else finish0()};
+ $('sureMsg').textContent='Save the '+(s.tr?'transfer':'closing')+' for '+s.name+' on '+fdate(cur.date)+' ('+items.length+' items entered)?';
+ $('sureNo').onclick=()=>$('sureModal').classList.remove('on');
+ $('sureYes').onclick=()=>{$('sureModal').classList.remove('on');finish()};
+ $('sureModal').classList.add('on');
+}
+
+/* ---------- print ---------- */
+function printRec(r){
+ let rows='',last='',n=0;const cf=r.items.some(x=>x.l!==undefined),xc=xcolsOf(r);
+ r.items.forEach(x=>{
+  if(x.c!==last){last=x.c;rows+='<tr class="c"><td colspan="'+(cf?4:xc?2+xc.length:3)+'">'+esc(x.c)+'</td></tr>'}
+  n++;rows+='<tr><td>'+n+'</td><td>'+esc(x.n)+'</td>'+(xc?'':'<td class="n"><b>'+fnum(x.q)+'</b></td>')+(cf?'<td class="n"><b>'+fnum(x.l||0)+'</b></td>':'')+(xc?xc.map(c=>'<td class="n"><b>'+fnum((x.x||{})[c[0]]||0)+'</b></td>').join(''):'')+'</tr>';
+ });
+ const TR=(DATA.shops.find(z=>z.name===r.shop)||{}).tr;$('printArea').innerHTML='<h2>'+(TR?'Stock Transfer – ':'Closing Stock – ')+esc(r.shop)+'</h2><div class="meta"><span>'+(TR?'Transfer date:':'Closing date:')+' <b>'+fdate(r.date)+'</b></span><span>'+(TR?'Transferred by: ':'Counted by: ')+esc(r.by||'—')+'</span><span>Saved: '+ftime(r.updatedAt||r.savedAt)+'</span><span>Items: '+r.items.length+'</span></div>'+
+  '<table><thead>'+(xc?'<tr><th colspan="2"></th>'+xgroups(xc).map(g=>'<th class="n" colspan="'+g[1]+'" style="background:#fde68a;color:#000">'+esc(g[0])+'</th>').join('')+'</tr>':'')+'<tr><th style="width:28px">#</th><th>Item</th>'+(cf?'<th class="n" style="width:90px">Packed</th><th class="n" style="width:90px">Loose</th>':(xc?xc.map(c=>'<th class="n" style="width:70px">'+esc(c[1])+'</th>').join(''):'<th class="n" style="width:120px">Qty</th>'))+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+  '';
+ window.print();
+}
+
+function printAll(date){
+ const all=loadRec(),recs=DATA.shops.filter(s=>!s.tr).map(s=>all[s.name+'|'+date]).filter(Boolean);
+ if(!recs.length){alert('No saved closings for this date.');return}
+ const flat=r=>{const rows=[];let last='',n=0;r.items.forEach(x=>{if(x.c!==last){last=x.c;rows.push({c:x.c})}n++;rows.push({n,name:x.n,q:x.q,l:x.l,x:x.x})});return rows};
+ const cell=x=>!x?'<td></td><td></td><td></td>':x.c?'<td colspan="3" class="cc">'+esc(x.c)+'</td>':'<td>'+x.n+'</td><td>'+esc(x.name)+'</td><td class="n"><b>'+(x.l!==undefined?fnum(x.q)+' / '+fnum(x.l):x.x?Object.keys(x.x).map(z=>fnum(x.x[z])).join(' / '):fnum(x.q))+'</b></td>';
+ const head=r=>r?esc(r.shop)+(r.by?' (by '+esc(r.by)+')':'')+' – '+r.items.length+' items':'';
+ let h='';
+ for(let p=0;p<recs.length;p+=2){
+  const A=flat(recs[p]),B=recs[p+1]?flat(recs[p+1]):[],len=Math.max(A.length,B.length);
+  let body='';for(let i=0;i<len;i++)body+='<tr>'+cell(A[i])+'<td class="gap"></td>'+cell(B[i])+'</tr>';
+  const cfa=recs[p].items.some(x=>x.l!==undefined),cfb=recs[p+1]&&recs[p+1].items.some(x=>x.l!==undefined),xa=recs[p].items.some(x=>x.x),xb=recs[p+1]&&recs[p+1].items.some(x=>x.x),wa=(cfa||xa)?(xa?24:15):9,wb=(cfb||xb)?(xb?24:15):9;
+  h+='<table class="two"'+(p+2<recs.length?' style="page-break-after:always"':'')+'><colgroup><col style="width:5%"><col style="width:'+(44-wa)+'%"><col style="width:'+wa+'%"><col style="width:2%"><col style="width:5%"><col style="width:'+(44-wb)+'%"><col style="width:'+wb+'%"></colgroup><thead>'+
+   '<tr class="ttl"><th colspan="7">Closing Stock – '+fdate(date)+'</th></tr>'+
+   '<tr class="shp"><th colspan="3">'+head(recs[p])+'</th><th class="gap"></th><th colspan="3">'+head(recs[p+1])+'</th></tr>'+
+   '<tr><th>#</th><th>Item</th><th class="n">'+(cfa?'Packed / Loose':xa?'Frozen / Baked':'Qty')+'</th><th class="gap"></th><th>#</th><th>Item</th><th class="n">'+(cfb?'Packed / Loose':xb?'Frozen / Baked':'Qty')+'</th></tr></thead><tbody>'+body+'</tbody></table>';
+ }
+ $('printArea').innerHTML=h;window.print();
+}
+
+/* ---------- saved closings ---------- */
+function renderSaved(){
+ const all=Object.values(loadRec()).filter(r=>!r.tr);
+ const dates=[...new Set(all.map(r=>r.date))].sort().reverse();
+ let h='<div class="row"><select id="fD"><option value="">All dates</option>'+dates.map(d=>'<option value="'+d+'"'+(sf.date===d?' selected':'')+'>'+fdate(d)+'</option>').join('')+'</select>'+
+  '<select id="fS"><option value="">All shops</option>'+DATA.shops.filter(s=>!s.tr).map(s=>'<option'+(sf.shop===s.name?' selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select>'+
+  '<span style="flex:1"></span><button class="btn sec sm" id="bCsv">Export Excel (CSV)</button><button class="btn sec sm" id="bBk">Backup</button><button class="btn sec sm" id="bRs">Restore</button></div>';
+ const list=all.filter(r=>(!sf.date||r.date===sf.date)&&(!sf.shop||r.shop===sf.shop));
+ if(!list.length)h+='<div class="card" style="cursor:default">No saved closings yet.</div>';
+ [...new Set(list.map(r=>r.date))].sort().reverse().forEach(d=>{
+  const rs=list.filter(r=>r.date===d).sort((a,b)=>a.shop.localeCompare(b.shop));
+  h+='<div class="dg"><h4 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>'+fdate(d)+' <span class="muted">· '+rs.length+' shop'+(rs.length>1?'s':'')+'</span></span><span style="flex:1"></span><button class="btn sm" data-all="'+d+'">Print all branches</button></h4>';
+  rs.forEach(r=>{h+='<div class="rec"><div class="t"><b>'+esc(r.shop)+'</b><div class="muted">'+r.items.length+' items · '+(r.by?'by '+esc(r.by)+' · ':'')+'saved '+ftime(r.savedAt)+(r.updatedAt!==r.savedAt?' · edited '+ftime(r.updatedAt):'')+'</div></div>'+
+   '<button class="btn sec sm" data-a="view" data-id="'+esc(r.id)+'">View</button><button class="btn sec sm" data-a="print" data-id="'+esc(r.id)+'">Print</button>'+
+   '<button class="btn sm" data-a="edit" data-id="'+esc(r.id)+'">Edit 🔒</button><button class="btn red sm" data-a="del" data-id="'+esc(r.id)+'">Delete 🔒</button></div>'});
+  h+='</div>';
+ });
+ $('app').innerHTML=h;
+ $('fD').onchange=e=>{sf.date=e.target.value;renderSaved()};$('fS').onchange=e=>{sf.shop=e.target.value;renderSaved()};
+ $('bCsv').onclick=exportCsv;$('bBk').onclick=backup;$('bRs').onclick=()=>askPin('Restore will overwrite matching saved closings. Enter password.',()=>$('restoreFile').click());
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.id));
+ document.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>printAll(b.dataset.all));
+}
+function act(a,id){
+ const r=loadRec()[id];if(!r)return;
+ if(a==='view'){viewRec=r;let n=0,last='';const cf=r.items.some(x=>x.l!==undefined),xc=xcolsOf(r);let t='<h3 style="margin-top:0">'+esc(r.shop)+' – '+fdate(r.date)+'</h3><table class="v">'+(xc?'<tr><th></th><th></th>'+xgroups(xc).map(g=>'<th class="n" colspan="'+g[1]+'" style="background:#fde68a">'+esc(g[0])+'</th>').join('')+'</tr><tr><th>#</th><th>Item</th>'+xc.map(c=>'<th class="n">'+esc(c[1])+'</th>').join('')+'</tr>':cf?'<tr><th>#</th><th>Item</th><th class="n">Packed</th><th class="n">Loose</th></tr>':'<tr><th>#</th><th>Item</th><th class="n">Qty</th></tr>');
+  r.items.forEach(x=>{if(x.c!==last){last=x.c;t+='<tr><td colspan="'+(cf?4:xc?2+xc.length:3)+'" style="background:#e0f2f1"><b>'+esc(x.c)+'</b></td></tr>'}n++;t+='<tr><td>'+n+'</td><td>'+esc(x.n)+'</td>'+(xc?'':'<td class="n">'+fnum(x.q)+'</td>')+(cf?'<td class="n">'+fnum(x.l||0)+'</td>':'')+(xc?xc.map(c=>'<td class="n">'+fnum((x.x||{})[c[0]]||0)+'</td>').join(''):'')+'</tr>'});
+  $('viewBody').innerHTML=t+'</table>';showPhotos(r);$('viewModal').classList.add('on')}
+ else if(a==='print')printRec(r);
+ else if(a==='edit')askPin('Enter password to edit this '+(r.tr?'transfer':'closing')+'.',()=>openEntry(DATA.shops.findIndex(s=>s.name===r.shop),r));
+ else if(a==='del')askPin('Enter password to delete this '+(r.tr?'transfer':'closing')+'.',()=>{if(!confirm('Delete '+(r.tr?'transfer':'closing')+' of '+r.shop+' ('+fdate(r.date)+')? This cannot be undone.'))return;const all=loadRec();delete all[id];saveRec(all);toast('Deleted');(view==='trs'?renderTransfers:view==='tr'?renderTransfer:renderSaved)()});
+}
+$('vClose').onclick=()=>$('viewModal').classList.remove('on');
+$('vPrint').onclick=()=>{$('viewModal').classList.remove('on');printRec(viewRec)};
+
+/* ---------- export / backup ---------- */
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function exportCsv(){
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ let c='Date,Shop,Category,Item,Closing Qty (Packed),Loose Qty,Frozen (Branch 1),Baked (Branch 1),Frozen (Ext 2),Baked (Ext 2),Counted By\r\n';
+ Object.values(loadRec()).sort((a,b)=>b.date.localeCompare(a.date)||a.shop.localeCompare(b.shop)).forEach(r=>r.items.forEach(x=>{
+  c+=[r.date,q(r.shop),q(x.c),q(x.n),x.q,(x.l===undefined?'':x.l),...['f1','b1','f2','b2'].map(z=>x.x&&x.x[z]!==undefined?x.x[z]:''),q(r.by||'')].join(',')+'\r\n'}));
+ dl('Closing_Stock_'+todayStr()+'.csv','﻿'+c,'text/csv');
+}
+function snapshot(){let t={};try{t=JSON.parse(localStorage.getItem('transferEntry.pw.t'))||{}}catch(e){}return {v:2,at:new Date().toISOString(),closings:loadRec(),passwords:pwMap(),passwordTimes:t,items:custMap(),itemsTime:+(localStorage.getItem(CIT)||0)}}
+function backup(){dl('Closing_Backup_'+todayStr()+'.json',JSON.stringify(snapshot()),'application/json');if(window.cloudBackup)window.cloudBackup().then(ok=>toast(ok?'Backup downloaded and saved to cloud \u2713':'Backup downloaded (cloud backup needs sync setup)'))}
+$('restoreFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);const full=d&&d.v===2&&d.closings;const r=Object.assign(loadRec(),full?d.closings:d);
+   if(full){const now=String(Date.now());try{if(d.passwords){const m=pwMap();Object.assign(m,d.passwords);localStorage.setItem(PWK,JSON.stringify(m));const t={};try{Object.assign(t,JSON.parse(localStorage.getItem('transferEntry.pw.t'))||{})}catch(e){}Object.keys(d.passwords).forEach(k=>t[k]=Date.now());localStorage.setItem('transferEntry.pw.t',JSON.stringify(t))}
+    if(d.items){const m=custMap();Object.keys(d.items).forEach(k=>{const a=m[k]||[];(d.items[k]||[]).forEach(it=>{if(!a.some(x=>x[1].toLowerCase()===it[1].toLowerCase()))a.push(it)});m[k]=a});localStorage.setItem(CIK,JSON.stringify(m));localStorage.setItem(CIT,now);applyCustom()}}catch(e){}}
+   if(saveRec(r)){toast('Restored');renderSaved()}}catch(x){alert('Invalid backup file.')}};rd.readAsText(f);e.target.value=''};
+
+/* ---------- shared sync (GitHub repo as storage) ---------- */
+(function(){
+ const OWNER='Wafflebar-Reports',REPO='Daily-Closing',BRANCH='main',DIR='transfers';
+ const TK='closingEntry.gh.token',SK='transferEntry.gh.state',TS='transferEntry.gh.last';
+ const API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/';
+ const tok=()=>{try{return localStorage.getItem(TK)||''}catch(e){return ''}};
+ const gst=()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return {}}};
+ const sst=m=>{try{localStorage.setItem(SK,JSON.stringify(m))}catch(e){}};
+ const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+ const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+ const fname=r=>r.shop.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')+'__'+r.date+(r.dc?'__DC':r.tx?'__'+r.tx:'')+'.json';
+ let status='',busy=false,again=false,timer=null,notify=false,full=false;
+ function setStatus(t){status=t;const e=document.getElementById('syncSt');if(e)e.textContent=t}
+ function stamp(){const d=new Date();return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+ async function gh(path,opt){
+  opt=opt||{};
+  const h={'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok()};
+  if(opt.body)h['Content-Type']='application/json';
+  const r=await fetch(API+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:'no-store'});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,json:j};
+ }
+ async function remoteSha(f){const r=await gh(DIR+'/'+f+'?ref='+BRANCH);return r.status===200?r.json.sha:null}
+ async function put(f,rec,sha){
+  const body={message:'Closing '+rec.shop+' '+rec.date,content:b64e(JSON.stringify(rec)),branch:BRANCH};
+  if(sha)body.sha=sha;
+  let r=await gh(DIR+'/'+f,{method:'PUT',body});
+  if(r.status===409||r.status===422){const s=await remoteSha(f);if(s)body.sha=s;else delete body.sha;r=await gh(DIR+'/'+f,{method:'PUT',body})}
+  if(r.status!==200&&r.status!==201)throw new Error(errMsg(r));
+  return r.json.content.sha;
+ }
+ async function del(f,sha){
+  let r=await gh(DIR+'/'+f,{method:'DELETE',body:{message:'Delete '+f,sha,branch:BRANCH}});
+  if(r.status===409||r.status===422){const s=await remoteSha(f);if(!s)return;r=await gh(DIR+'/'+f,{method:'DELETE',body:{message:'Delete '+f,sha:s,branch:BRANCH}})}
+  if(r.status!==200&&r.status!==404)throw new Error(errMsg(r));
+ }
+ function errMsg(r){if(r.status===401)return 'Token is invalid or expired';if(r.status===403)return 'Token has no permission (or rate limit)';if(r.status===404)return 'Repository not found for this token';return 'GitHub error '+r.status}
+ async function pull(){
+  const L=await gh(DIR+'?ref='+BRANCH);
+  let files=[];
+  if(L.status===404)files=[];else if(L.status===200)files=L.json.filter(x=>/\.json$/.test(x.name)&&x.name!==PF&&x.name!=='_items.json');else throw new Error(errMsg(L));
+  const st=gst(),rec=loadRec();let changed=false;
+  const byF={};Object.keys(st).forEach(id=>byF[st[id].f]=id);
+  const remoteNames=new Set(files.map(x=>x.name));
+  for(const f of files){
+   const id=byF[f.name];
+   if(id&&st[id].sha===f.sha)continue;
+   const g=await gh(DIR+'/'+f.name+'?ref='+BRANCH);
+   if(g.status!==200)continue;
+   let rr;try{rr=JSON.parse(b64d(g.json.content))}catch(e){continue}
+   if(!rr||!rr.id||!rr.items)continue;
+   const loc=rec[rr.id];
+   const locUnsynced=loc&&(!st[rr.id]||st[rr.id].u!==loc.updatedAt);
+   if(locUnsynced&&String(loc.updatedAt)>String(rr.updatedAt)){st[rr.id]=st[rr.id]||{};st[rr.id].f=f.name;st[rr.id].sha=g.json.sha;continue}
+   rec[rr.id]=rr;st[rr.id]={u:rr.updatedAt,sha:g.json.sha,f:f.name};changed=true;
+  }
+  Object.keys(st).forEach(id=>{
+   if(!remoteNames.has(st[id].f)){
+    if(rec[id]&&rec[id].updatedAt===st[id].u){delete rec[id];changed=true}
+    if(!rec[id]||rec[id].updatedAt===st[id].u)delete st[id];
+   }
+  });
+  sst(st);
+  if(changed){rawSave(rec)}
+  return changed;
+ }
+ async function push(){
+  const st=gst(),rec=loadRec();
+  for(const id of Object.keys(rec)){
+   const r=rec[id];
+   if(st[id]&&st[id].u===r.updatedAt)continue;
+   const f=st[id]?st[id].f:fname(r);
+   const sha=await put(f,r,st[id]&&st[id].sha);
+   st[id]={u:r.updatedAt,sha,f};sst(st);
+  }
+  for(const id of Object.keys(st)){
+   if(rec[id])continue;
+   await del(st[id].f,st[id].sha);
+   delete st[id];sst(st);
+  }
+ }
+ async function run(){
+  if(!tok()){if(full){full=false;setTimeout(()=>toast('Sync is not set up on this device'),300)}setStatus('Sync is not set up on this device');if(notify){notify=false;setTimeout(()=>toast('Saved on this device only - sync is not set up'),2700)}return}
+  if(busy){again=true;return}
+  busy=true;setStatus('Syncing...');
+  try{
+   const ch=await pull();await syncPw();await syncItems();await pushPhotos();await push();
+   try{localStorage.setItem(TS,Date.now())}catch(e){}
+   setStatus('Synced at '+stamp());
+   if(full){full=false;const bk=await window.cloudBackup();setStatus('All synced at '+stamp());setTimeout(()=>toast('Everything synced: transfers, passwords, new items'+(bk?' and backup':'')+' \u2713'),300)}
+   else if(localStorage.getItem('transferEntry.bk.last')!==todayStr())window.cloudBackup();
+   if(notify){notify=false;setTimeout(()=>toast('Saved and synced to office \u2713'),2700)}
+   if(ch&&typeof view!=='undefined'&&['saved','index','tr','trs'].includes(view)){const sc=window.scrollY;({saved:renderSaved,index:renderIndex,tr:renderTransfer,trs:renderTransfers})[view]();window.scrollTo(0,sc)}
+  }catch(e){if(full){full=false;setTimeout(()=>toast('Sync problem: '+(e&&e.message||e)),300)}setStatus('Sync problem: '+(e&&e.message||e)+' (data is safe on this device)');if(notify){notify=false;setTimeout(()=>toast('Saved here but NOT synced: '+(e&&e.message||e)),2700)}}
+  busy=false;
+  if(again){again=false;setTimeout(run,300)}
+ }
+ const PF='_passwords.json',PTK='transferEntry.pw.t';
+ const pwT=()=>{try{return JSON.parse(localStorage.getItem(PTK))||{}}catch(e){return {}}};
+ async function syncPw(){
+  const g=await gh(DIR+'/'+PF+'?ref='+BRANCH);
+  let remote={},rsha=null;
+  if(g.status===200){try{remote=JSON.parse(b64d(g.json.content))||{};rsha=g.json.sha}catch(e){remote={}}}
+  else if(g.status!==404)throw new Error(errMsg(g));
+  const m=pwMap(),t=pwT();let ch=false,up=false;
+  new Set(Object.keys(remote).concat(Object.keys(t))).forEach(sh=>{
+   const r=remote[sh],lt=t[sh]||0;
+   if(r&&r.u>lt){m[sh]=r.h;t[sh]=r.u;ch=true}
+   else if(lt&&m[sh]&&(!r||lt>r.u)){remote[sh]={h:m[sh],u:lt};up=true}
+  });
+  if(ch){try{localStorage.setItem(PWK,JSON.stringify(m));localStorage.setItem(PTK,JSON.stringify(t))}catch(e){}}
+  if(up){
+   const body={message:'Shop passwords',content:b64e(JSON.stringify(remote)),branch:BRANCH};
+   if(rsha)body.sha=rsha;
+   let r=await gh(DIR+'/'+PF,{method:'PUT',body});
+   if(r.status===409||r.status===422){const s2=await remoteSha(PF);if(s2)body.sha=s2;else delete body.sha;r=await gh(DIR+'/'+PF,{method:'PUT',body})}
+   if(r.status!==200&&r.status!==201)throw new Error(errMsg(r));
+  }
+ }
+ async function pushPhotos(){
+  for(const n of phPending()){
+   const d=await phGet(n);if(!d){phDone(n);continue}
+   const path=DIR+'/photos/'+n;
+   let r=await gh(path,{method:'PUT',body:{message:'Transfer photo '+n,content:d.split(',')[1],branch:BRANCH}});
+   if(r.status===200||r.status===201||r.status===422)phDone(n);else throw new Error(errMsg(r));
+  }
+ }
+ window.hasSyncToken=()=>!!tok();
+ window.cloudBackup=async function(){
+  if(!tok())return false;
+  try{
+   const name='backup/Transfer_Backup_'+todayStr()+'.json';
+   const g=await gh(name+'?ref='+BRANCH);
+   const body={message:'Backup '+todayStr(),content:b64e(JSON.stringify(snapshot())),branch:BRANCH};
+   if(g.status===200)body.sha=g.json.sha;else if(g.status!==404)return false;
+   let r=await gh(name,{method:'PUT',body});
+   if(r.status===409||r.status===422){const g2=await gh(name+'?ref='+BRANCH);if(g2.status===200){body.sha=g2.json.sha;r=await gh(name,{method:'PUT',body})}}
+   if(r.status===200||r.status===201){try{localStorage.setItem('transferEntry.bk.last',todayStr())}catch(e){}return true}
+  }catch(e){}
+  return false;
+ };
+ async function syncItems(){
+  const IF='_items.json';
+  const g=await gh(DIR+'/'+IF+'?ref='+BRANCH);
+  let remote=null,rsha=null;
+  if(g.status===200){try{remote=JSON.parse(b64d(g.json.content));rsha=g.json.sha}catch(e){remote=null}}
+  else if(g.status!==404)throw new Error(errMsg(g));
+  const lt=+(localStorage.getItem(CIT)||0),ru=remote&&remote.u||0;
+  if(remote&&ru>lt){try{localStorage.setItem(CIK,JSON.stringify(remote.items||{}));localStorage.setItem(CIT,String(ru))}catch(e){}applyCustom();return true}
+  if(lt&&lt>ru){
+   const body={message:'Branch items',content:b64e(JSON.stringify({u:lt,items:custMap()})),branch:BRANCH};
+   if(rsha)body.sha=rsha;
+   let r=await gh(DIR+'/'+IF,{method:'PUT',body});
+   if(r.status===409||r.status===422){const s2=await remoteSha(IF);if(s2)body.sha=s2;else delete body.sha;r=await gh(DIR+'/'+IF,{method:'PUT',body})}
+   if(r.status!==200&&r.status!==201)throw new Error(errMsg(r));
+  }
+  return false;
+ }
+ const _ss=$('sSave').onclick;
+ $('sSave').onclick=function(){
+  const shop=$('sShop').value,before=JSON.stringify(pwMap());
+  _ss();
+  if(JSON.stringify(pwMap())===before)return;
+  const t=pwT();t[shop]=Date.now();try{localStorage.setItem(PTK,JSON.stringify(t))}catch(e){}
+  if(!tok()){setTimeout(()=>toast('Password changed on this device only - sync is not set up'),2700);return}
+  Promise.resolve(run()).then(()=>{setTimeout(()=>toast(/^Synced/.test(status)?'Password for '+shop+' changed on all devices \u2713':'Password changed here but NOT synced yet'),2700)});
+ };
+ window.syncNow=run;
+ function soon(){clearTimeout(timer);notify=true;timer=setTimeout(run,50)}
+ const rawSave=saveRec;
+ saveRec=function(r){const ok=rawSave(r);if(ok)soon();return ok};
+ const _rs=renderSaved;
+ renderSaved=function(){
+  _rs();
+  const row=document.querySelector('#app .row');
+  if(row){
+   const b=document.createElement('button');b.className='btn sm';b.textContent='Sync all now';b.title='Syncs closings, shop passwords, new items and cloud backup';b.onclick=()=>{full=true;run()};
+   const sp=document.createElement('span');sp.id='syncSt';sp.className='muted';sp.style.cssText='font-size:12px;width:100%';sp.textContent=status||(tok()?'':'Sync is not set up on this device');
+   row.appendChild(b);row.insertAdjacentElement('afterend',sp);
+  }
+ };
+ const _ri=renderIndex;
+ renderIndex=function(){
+  _ri();
+  const b=document.getElementById('bSetup');
+  if(b){const n=document.createElement('button');n.className='btn sec sm';n.id='bSync';n.textContent='☁ Sync setup';n.onclick=openSync;b.insertAdjacentElement('afterend',n)}
+ };
+ function openSync(){
+  (()=>{
+   let m=document.getElementById('syncModal');
+   if(!m){
+    m=document.createElement('div');m.className='modal';m.id='syncModal';
+    m.innerHTML='<div class="box"><h3 style="margin-top:0">Sync setup</h3>'+
+     '<p class="muted">Transfers saved on this device are shared through the <b>'+OWNER+'/'+REPO+'</b> repository, so every device sees the same transfers. Paste the GitHub access token once on each device.</p>'+
+     '<div class="row"><label style="width:100%">GitHub token<br><input type="password" id="syTk" style="width:100%" autocomplete="off"></label></div>'+
+     '<div class="err" id="syErr"></div>'+
+     '<div class="row"><button class="btn sec sm" id="syLink">Copy setup link for other devices</button></div>'+
+     '<div class="row" style="justify-content:flex-end"><button class="btn red sm" id="syOff">Remove token</button><button class="btn sec" id="syX">Close</button><button class="btn" id="syOk">Save &amp; Sync</button></div></div>';
+    document.body.appendChild(m);
+    document.getElementById('syX').onclick=()=>m.classList.remove('on');
+    document.getElementById('syLink').onclick=()=>{
+     if(!tok()){document.getElementById('syErr').textContent='Save the token on this device first.';return}
+     const u=location.origin+location.pathname+'#k='+encodeURIComponent(tok());
+     const done=()=>{document.getElementById('syErr').textContent='';toast('Setup link copied. Open it once on the other device.')};
+     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(done,()=>prompt('Copy this link:',u));else prompt('Copy this link:',u);
+    };
+    document.getElementById('syOff').onclick=()=>{try{localStorage.removeItem(TK);localStorage.removeItem(SK)}catch(e){}m.classList.remove('on');toast('Sync turned off on this device')};
+    document.getElementById('syOk').onclick=async()=>{
+     const v=document.getElementById('syTk').value.trim();
+     if(!v){document.getElementById('syErr').textContent='Paste the token first.';return}
+     try{localStorage.setItem(TK,v)}catch(e){}
+     document.getElementById('syErr').textContent='Checking...';
+     const t=await gh(DIR+'?ref='+BRANCH);
+     if(t.status===200||t.status===404){document.getElementById('syErr').textContent='';m.classList.remove('on');toast('Sync connected');run()}
+     else{try{localStorage.removeItem(TK)}catch(e){}document.getElementById('syErr').textContent=errMsg(t)}
+    };
+   }
+   document.getElementById('syTk').value='';document.getElementById('syErr').textContent='';
+   m.classList.add('on');
+  })();
+ }
+ setInterval(()=>{if(tok()&&!document.hidden&&typeof view!=='undefined'&&view==='saved')run()},60000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tok())run()});
+ try{const mm=/[#&]k=([^&]+)/.exec(location.hash);
+  if(mm){localStorage.setItem(TK,decodeURIComponent(mm[1]));history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>{toast('Sync connected on this device');run()},600)}}catch(e){}
+ if(tok())setTimeout(run,800);
+})();
+
+go('index');
+</script>
+</body>
+</html>
