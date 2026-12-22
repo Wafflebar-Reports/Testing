@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Staff Attendance</title>
+<style>
+:root{--navy:#1f3a5f;--teal:#12857b;--bg:#eef2f7;--line:#cfd8e3;--red:#c0392b;--amb:#b7791f;--grn:#1e8449}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:#1c2b3a;font-size:15px}
+button{font:inherit;cursor:pointer}
+.top{background:var(--navy);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:18px;margin:0;flex:1}
+.top button{background:#ffffff22;color:#fff;border:1px solid #ffffff55;border-radius:8px;padding:6px 12px}
+.wrap{max-width:520px;margin:0 auto;padding:16px}
+.wide{max-width:1100px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 0 #dfe6ee,0 6px 14px #1f3a5f12;margin-bottom:14px}
+.clock{text-align:center}.clock .t{font-size:44px;font-weight:700;color:var(--navy);letter-spacing:1px}.clock .d{color:#5b6b7c}
+.pin{display:flex;justify-content:center;gap:10px;margin:12px 0}
+.pin i{width:16px;height:16px;border-radius:50%;border:2px solid var(--navy);display:block}.pin i.on{background:var(--navy)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}
+.pad button{height:58px;font-size:22px;border-radius:12px;border:1px solid var(--line);background:#f7f9fc;box-shadow:0 2px 0 #d6dee8}
+.pad button:active{transform:translateY(1px);box-shadow:none}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:10px 16px;box-shadow:0 2px 0 #0d5f58}
+.btn.big{width:100%;padding:16px;font-size:19px;font-weight:600}
+.btn.out{background:#b9552b;box-shadow:0 2px 0 #8a3e1e}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid var(--line);box-shadow:0 2px 0 #dfe6ee}
+.btn.red{background:var(--red);box-shadow:0 2px 0 #8c2a20}
+.btn.sm{padding:5px 10px;font-size:13px}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:14px}
+.msg.err{background:#fdecea;color:#8c2a20;border:1px solid #f3b9b2}.msg.ok{background:#e6f4ec;color:#176a3c;border:1px solid #b5dcc5}.msg.info{background:#eaf2fb;color:#1f3a5f;border:1px solid #c4d7ee}
+.hide{display:none!important}
+video,canvas.pv,img.pv{width:100%;border-radius:12px;background:#000;max-height:60vh;object-fit:cover}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 14px;color:var(--navy)}
+.tabs button.on{background:var(--navy);color:#fff}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#eaeff5;color:#1f3a5f;position:sticky;top:0}
+td.n,th.n{text-align:right}
+.tw{overflow:auto;max-height:70vh;border-radius:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px}
+label{display:block;font-size:12.5px;color:#506070;margin-bottom:3px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #b9c6d4;border-radius:8px;background:#fff;max-width:100%}
+.st-P{color:var(--grn);font-weight:600}.st-L{color:var(--amb);font-weight:600}.st-A{color:var(--red);font-weight:600}.st-O{color:#6b7b8b}.st-M{color:#8e44ad;font-weight:600}
+.mrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.mrow:last-child{border-bottom:0}.mrow .nm{flex:1;min-width:0}.mrow .nm b{display:block;font-size:16px;color:#1f3a5f}.mrow .nm span{font-size:12.5px;color:#5b6b7c}.mrow .btn{padding:10px 14px;font-size:15px;min-width:104px}
+.pill{display:inline-block;border-radius:20px;padding:1px 8px;font-size:12px;background:#eaeff5}
+.grid td{text-align:center;padding:3px 2px;min-width:22px;font-size:12px}
+.modal{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal .box{background:#fff;border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+.foot{text-align:center;color:#7b8a99;font-size:12px;margin-top:6px}
+.foot a{color:#5b6b7c;cursor:pointer;text-decoration:underline}
+.sync{font-size:12px;color:#5b6b7c}
+.print-h{display:none}
+@media print{
+ body{background:#fff;color:#000;font-size:11px}.top,.tabs,.noprint,.foot,.row,.msg,.sync{display:none!important}
+ .wrap{max-width:none;padding:0}.card{box-shadow:none;border:0;padding:0}.tw{max-height:none;overflow:visible}
+ th{background:#eee!important;color:#000;position:static}td,th{border-color:#888;padding:3px 5px}
+ .st-P,.st-L,.st-A,.st-O,.st-M{color:#000}.print-h{display:block;margin-bottom:6px}
+ @page{size:A4 landscape;margin:10mm}
+}
+</style></head><body>
+<div class="top"><h1 id="ttl">Staff Attendance</h1><span class="sync" id="syncSt" style="color:#cfe"></span><button id="bAdmin">Admin</button></div>
+
+<!-- STAFF SIDE -->
+<div id="vHome" class="wrap">
+ <div class="card clock"><div class="t" id="clk">--:--</div><div class="d" id="dte"></div></div>
+ <div class="card"><div style="text-align:center;font-weight:600;color:#1f3a5f">Enter your PIN</div>
+  <div class="pin" id="pinDots"></div><div id="pinMsg"></div>
+  <div class="pad" id="pad"></div></div>
+ <div class="msg info hide" id="homeNote"></div>
+</div>
+
+<div id="vAct" class="wrap hide">
+ <div class="card"><div style="font-size:20px;font-weight:700;color:#1f3a5f" id="aName"></div>
+  <div style="color:#5b6b7c" id="aInfo"></div>
+  <div id="aToday" style="margin-top:8px;font-size:14px"></div></div>
+ <div id="aMsg"></div>
+ <button class="btn big" id="bDo">Check In</button>
+ <div style="height:10px"></div><button class="btn sec big" id="bCancel" style="font-size:16px;padding:12px">Cancel</button>
+</div>
+
+<div id="vCam" class="wrap hide">
+ <div class="card"><div style="font-weight:600;margin-bottom:8px" id="camTitle">Take a selfie</div>
+  <div id="locBox" class="msg info">Checking your location...</div>
+  <video id="vid" autoplay playsinline muted></video>
+  <img id="shot" class="pv hide" alt="">
+  <div style="height:10px"></div>
+  <button class="btn sec big" id="bFlip" style="font-size:16px;padding:12px;margin-bottom:8px">Switch camera</button><button class="btn big" id="bSnap">Take photo</button>
+  <div id="confirmRow" class="hide"><button class="btn big" id="bSave">Confirm and save</button><div style="height:8px"></div><button class="btn sec big" id="bRetake" style="font-size:16px;padding:12px">Retake</button></div>
+  <div style="height:8px"></div><button class="btn sec big" id="bBack" style="font-size:16px;padding:12px">Cancel</button>
+ </div>
+</div>
+
+<div id="vDone" class="wrap hide">
+ <div class="card" style="text-align:center"><div style="font-size:54px;color:#1e8449">&#10003;</div>
+  <div style="font-size:22px;font-weight:700" id="dTitle"></div><div id="dSub" style="color:#5b6b7c;margin-top:6px"></div>
+  <div id="dSync" class="sync" style="margin-top:8px"></div></div>
+</div>
+
+<div id="vMgr" class="wrap hide">
+ <div class="card"><div style="font-size:18px;font-weight:700;color:#1f3a5f" id="mTitle"></div><div style="color:#5b6b7c;font-size:13px" id="mSub"></div></div>
+ <div id="mMsg"></div>
+ <div class="card" id="mList"></div>
+ <button class="btn sec big" id="mDone" style="font-size:16px;padding:12px">Done (log out)</button>
+</div>
+
+<!-- ADMIN SIDE -->
+<div id="vAdmin" class="wrap wide hide">
+ <div class="tabs noprint" id="tabs"></div>
+ <div id="adminBody"></div>
+</div>
+
+<div class="foot">Time is taken from the device clock. <a id="lnkSetup">Sync setup</a></div>
+<div class="wrap"><div class="foot" id="build">Build 23-Dec-2026 (manager mode)</div></div>
+<div id="modalHost"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const DAY=86400000,DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const fmtT=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const fmtD=d=>{const x=new Date(d+'T00:00');return x.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});};
+const hm=m=>{m=Math.round(m);if(!m)return '-';return Math.floor(m/60)+':'+pad(m%60);};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const dist=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
+const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+
+/* ---------------- storage ---------------- */
+let CFG=ls.get('att.cfg',null);          // {t,branches,staff,admin:{salt,hash},set:{ot}}
+let DIRTY=ls.get('att.dirty',false);
+let EVT=[];                               // all events
+const saveCfg=()=>{ls.set('att.cfg',CFG);ls.set('att.dirty',DIRTY);};
+const dbp=new Promise((res,rej)=>{const r=indexedDB.open('attendance',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('events',{keyPath:'id'});d.createObjectStore('photos',{keyPath:'id'});};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+const tx=async(st,mode,fn)=>{const d=await dbp;return new Promise((res,rej)=>{const t=d.transaction(st,mode),s=t.objectStore(st);const r=fn(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);});};
+const idbPut=(st,o)=>tx(st,'readwrite',s=>s.put(o));
+const idbGet=(st,k)=>tx(st,'readonly',s=>s.get(k));
+const idbAll=st=>tx(st,'readonly',s=>s.getAll());
+const idbDel=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+const newCfg=()=>({t:0,branches:[],staff:[],admin:null,set:{ot:30}});
+
+/* ---------------- sync (GitHub contents API, private data repo) ---------------- */
+const K=()=>ls.get('att.k',''),REPO=()=>ls.get('att.r','');
+const hasSync=()=>!!(K()&&REPO());
+const api=async(path,opt={})=>{
+  const r=await fetch('https://api.github.com/repos/'+REPO()+path,Object.assign({},opt,{headers:Object.assign({'Authorization':'Bearer '+K(),'Accept':'application/vnd.github+json'},opt.headers||{})}));
+  return r;};
+const b64=s=>btoa(unescape(encodeURIComponent(s))),unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
+let syncing=false;
+const setSt=t=>{$('#syncSt').textContent=t;};
+async function putFile(path,content,msg,b64done){
+  let body={message:msg,content:b64done?content:b64(content)};
+  const r=await api('/contents/'+path,{method:'PUT',body:JSON.stringify(body)});
+  if(r.status===422){ // exists
+    const g=await api('/contents/'+path);if(g.ok){body.sha=(await g.json()).sha;return api('/contents/'+path,{method:'PUT',body:JSON.stringify(body)});}}
+  return r;}
+async function syncConfig(){
+  const g=await api('/contents/config.json');
+  if(g.status===404){if(CFG&&CFG.admin){const r=await putFile('config.json',JSON.stringify(CFG),'config');if(r.ok){DIRTY=false;saveCfg();}}return;}
+  if(!g.ok)throw new Error('config '+g.status);
+  const j=await g.json();const rem=JSON.parse(unb64(j.content));
+  if(DIRTY&&CFG&&CFG.t>=(rem.t||0)){const body={message:'config',content:b64(JSON.stringify(CFG)),sha:j.sha};const r=await api('/contents/config.json',{method:'PUT',body:JSON.stringify(body)});if(!r.ok)throw new Error('config put '+r.status);DIRTY=false;saveCfg();}
+  else if(!CFG||(rem.t||0)>(CFG.t||0)){CFG=rem;DIRTY=false;saveCfg();}
+}
+async function pushPending(){
+  let n=0;
+  for(const e of EVT.filter(e=>!e.sy)){
+    if(e.ph){const p=await idbGet('photos',e.id);if(p){const r=await putFile('photos/'+e.d.slice(0,7)+'/'+e.id+'.jpg',p.data.split(',')[1],'photo',true);if(!r.ok)throw new Error('photo '+r.status);}}
+    const o=Object.assign({},e);delete o.sy;
+    const r=await putFile('events/'+e.d+'/'+e.id+'.json',JSON.stringify(o),'event');
+    if(!r.ok)throw new Error('event '+r.status);
+    e.sy=1;await idbPut('events',e);if(e.ph)await idbDel('photos',e.id);n++;}
+  return n;}
+async function pullEvents(months){
+  const r=await api('/git/trees/HEAD?recursive=1');
+  if(r.status===404||r.status===409)return 0;           // empty repo
+  if(!r.ok)throw new Error('tree '+r.status);
+  const tree=(await r.json()).tree||[];const have=new Set(EVT.map(e=>e.id));
+  const want=tree.filter(x=>/^events\/\d{4}-\d\d-\d\d\/.+\.json$/.test(x.path)&&months.includes(x.path.slice(7,14))&&!have.has(x.path.split('/').pop().slice(0,-5)));
+  let n=0;
+  for(let i=0;i<want.length;i+=6){
+    await Promise.all(want.slice(i,i+6).map(async x=>{
+      const g=await api('/contents/'+x.path);if(!g.ok)return;
+      const e=JSON.parse(unb64((await g.json()).content));e.sy=1;
+      if(!EVT.some(z=>z.id===e.id)){EVT.push(e);await idbPut('events',e);n++;}}));}
+  return n;}
+const recentMonths=()=>{const o=[],d=new Date();for(let i=0;i<3;i++){o.push(d.getFullYear()+'-'+pad(d.getMonth()+1));d.setMonth(d.getMonth()-1,1);}return o;};
+async function syncAll(months){
+  if(!hasSync()){setSt('');return false;}
+  if(syncing)return false;syncing=true;setSt('Syncing...');
+  try{await syncConfig();await pushPending();await pullEvents(months||recentMonths());setSt('Synced '+fmtT(Date.now()));return true;}
+  catch(e){setSt('Sync failed (will retry)');return false;}
+  finally{syncing=false;}}
+
+/* ---------------- calculations ---------------- */
+const voided=()=>new Set(EVT.filter(e=>e.ty==='void').map(e=>e.ref));
+const clean=()=>{const v=voided();return EVT.filter(e=>e.ty!=='void'&&!v.has(e.id)).sort((a,b)=>a.t-b.t);};
+const shiftDT=(d,hhmm,start)=>{let t=new Date(d+'T'+hhmm).getTime();if(start!=null&&hhmm<=start)t+=DAY;return t;};
+function recordsFor(sid,evs){
+  const mine=evs.filter(e=>e.sid===sid),recs=[];let open=null;
+  for(const e of mine){
+    if(e.ty==='in'){if(open)recs.push({d:ymd(open.t),i:open,o:null});open=e;}
+    else if(e.ty==='out'){if(open&&e.t-open.t<20*3600000){recs.push({d:ymd(open.t),i:open,o:e});open=null;}else recs.push({d:ymd(e.t),i:null,o:e});}}
+  if(open)recs.push({d:ymd(open.t),i:open,o:null});
+  const by={};for(const r of recs){const x=by[r.d]||(by[r.d]={d:r.d,i:null,o:null,worked:0,nOut:0,nIn:0});
+    if(r.i&&(!x.i||r.i.t<x.i.t))x.i=r.i;if(r.o&&(!x.o||r.o.t>x.o.t))x.o=r.o;
+    if(r.i&&r.o)x.worked+=(r.o.t-r.i.t)/60000;if(!r.o)x.nOut++;if(!r.i)x.nIn++;}
+  return by;}
+function dayStatus(st,d,rec,today){
+  const ot=(CFG.set&&CFG.set.ot)||30,g=+st.grace||0,r={d,st:'A',in:null,out:null,worked:0,late:0,early:0,ot:0,iE:null,oE:null};
+  const dow=new Date(d+'T00:00').getDay();
+  if(rec){r.iE=rec.i;r.oE=rec.o;r.in=rec.i?rec.i.t:null;r.out=rec.o?rec.o.t:null;r.worked=rec.worked;}
+  const sd=shiftDT(d,st.start),ed=shiftDT(d,st.end,st.start);
+  if(!rec){ if(st.off!=='' && st.off!=null && +st.off===dow){r.st='O';} else if(d>today||d<(st.since||'0000'))r.st='-'; else if(d===today){r.st='-';} else r.st='A'; return r;}
+  if(r.in!=null){const l=(r.in-sd)/60000;if(l>g)r.late=l;}
+  if(r.out!=null){const e=(ed-r.out)/60000;if(e>g)r.early=e;const o=(r.out-ed)/60000;if(o>=ot)r.ot=o;}
+  if(r.in==null)r.st='M';
+  else if(r.out==null)r.st=(d<today||Date.now()>ed+3*3600000)?'M':'W';
+  else r.st=r.late>0?'L':'P';
+  return r;}
+const STL={P:'Present',L:'Late',A:'Absent',O:'Off',M:'Missing punch',W:'Working','-':''};
+const branchName=id=>((CFG.branches||[]).find(b=>b.id===id)||{}).name||'-';
+
+/* ---------------- staff side ---------------- */
+let pin='',lockUntil=0,fails=0,cur=null,act=null,photo=null,loc=null,stream=null,mgr=null,byMgr=null,face='user',mgrTimer=null;
+const show=v=>{['vHome','vAct','vCam','vDone','vAdmin','vMgr'].forEach(x=>$('#'+x).classList.toggle('hide',x!==v));window.scrollTo(0,0);};
+function drawPad(){
+  $('#pad').innerHTML=[1,2,3,4,5,6,7,8,9,'C',0,'<'].map(k=>'<button data-k="'+k+'">'+(k==='<'?'&#9003;':k)+'</button>').join('');
+  $('#pad').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+    if(k==='C')pin='';else if(k==='<')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;
+    drawDots();if(pin.length===4)tryPin();};
+  drawDots();}
+function drawDots(){$('#pinDots').innerHTML=Array.from({length:4},(_,i)=>'<i class="'+(i<pin.length?'on':'')+'"></i>').join('');}
+async function tryPin(){
+  if(!CFG||!CFG.admin){$('#pinMsg').innerHTML='<div class="msg info">The system is not set up yet. Tap Admin to set it up.</div>';return;}
+  if(Date.now()<lockUntil){$('#pinMsg').innerHTML='<div class="msg err">Too many wrong tries. Wait '+Math.ceil((lockUntil-Date.now())/1000)+' s.</div>';pin='';drawDots();return;}
+  const h=await sha(CFG.admin.salt+pin);
+  const s=(CFG.staff||[]).find(x=>x.active!==false&&x.pin===h);
+  if(!s){fails++;$('#pinMsg').innerHTML='<div class="msg err">Wrong PIN.</div>';pin='';drawDots();if(fails>=5){lockUntil=Date.now()+60000;fails=0;}return;}
+  fails=0;pin='';drawDots();$('#pinMsg').innerHTML='';
+  if(s.mgr){mgr=s;byMgr=null;cur=null;openMgr();}else{cur=s;face='user';openAct();}}
+function lastOf(sid){const v=clean().filter(e=>e.sid===sid);return v[v.length-1]||null;}
+function openAct(){
+  const s=cur,last=lastOf(s.id),open=last&&last.ty==='in'&&Date.now()-last.t<20*3600000;
+  act=open?'out':'in';
+  $('#aName').textContent=s.name;
+  $('#aInfo').textContent=(s.branches||[]).map(branchName).join(', ')+'  |  Shift '+s.start+' - '+s.end;
+  const td=clean().filter(e=>e.sid===s.id&&e.d===ymd(Date.now()));
+  $('#aToday').innerHTML=td.length?'Today: '+td.map(e=>(e.ty==='in'?'In ':'Out ')+fmtT(e.t)).join(' &middot; '):'No punch today yet.';
+  $('#aMsg').innerHTML=open?'<div class="msg info">You checked in at '+fmtT(last.t)+'. Tap below to check out.</div>':'';
+  const b=$('#bDo');b.textContent=open?'Check Out':'Check In';b.className='btn big'+(open?' out':'');
+  show('vAct');}
+function mgrTouch(){clearTimeout(mgrTimer);if(mgr)mgrTimer=setTimeout(()=>mgrLogout(),10*60000);}
+function mgrLogout(){clearTimeout(mgrTimer);mgr=null;byMgr=null;cur=null;stopCam();show('vHome');}
+function mgrStaff(){const mb=mgr.branches||[];return(CFG.staff||[]).filter(s=>s.active!==false&&s.id!==mgr.id&&(s.branches||[]).some(b=>mb.includes(b)));}
+function openMgr(msg){
+  mgrTouch();byMgr=null;cur=null;
+  $('#mTitle').textContent='Manager: '+mgr.name;
+  $('#mSub').textContent=(mgr.branches||[]).map(branchName).join(', ')+'  |  '+fmtD(ymd(Date.now()))+'  |  You must be at the branch to mark attendance.';
+  $('#mMsg').innerHTML=msg?'<div class="msg ok">'+esc(msg)+'</div>':'';
+  const mine=lastOf(mgr.id),mineOpen=mine&&mine.ty==='in'&&Date.now()-mine.t<20*3600000;
+  const row=(s,self)=>{const last=lastOf(s.id),open=last&&last.ty==='in'&&Date.now()-last.t<20*3600000,td=clean().filter(e=>e.sid===s.id&&e.d===ymd(Date.now()));
+    const st=td.length?td.map(e=>(e.ty==='in'?'In ':'Out ')+fmtT(e.t)).join(' | '):'No punch today';
+    return'<div class="mrow"><div class="nm"><b>'+esc(s.name)+(self?' (me)':'')+'</b><span>Shift '+s.start+' - '+s.end+' &middot; '+st+'</span></div><button class="btn'+(open?' out':'')+'" data-m="'+s.id+'">'+(open?'Check Out':'Check In')+'</button></div>';};
+  const list=mgrStaff();
+  $('#mList').innerHTML=row(mgr,true)+(list.length?list.map(s=>row(s,false)).join(''):'<div class="msg info">No other staff are assigned to your branch yet.</div>');
+  show('vMgr');}
+function mgrPick(id){
+  mgrTouch();
+  const t=id===mgr.id?mgr:(CFG.staff||[]).find(z=>z.id===id);if(!t)return;
+  const last=lastOf(t.id),open=last&&last.ty==='in'&&Date.now()-last.t<20*3600000;
+  cur=t;act=open?'out':'in';byMgr=t.id===mgr.id?null:mgr;face=byMgr?'environment':'user';startCam();}
+async function getLoc(){
+  return new Promise(res=>{if(!navigator.geolocation)return res({err:'This device has no location service.'});
+    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)}),
+      e=>res({err:e.code===1?'Location permission is blocked. Allow location for this page and try again.':'Could not get your location. Move near a window and try again.'}),{enableHighAccuracy:true,timeout:20000,maximumAge:0});});}
+function evalLoc(l){
+  if(l.err)return{ok:false,msg:l.err};
+  const s=byMgr||cur,bs=(CFG.branches||[]).filter(b=>(s.branches||[]).includes(b.id));
+  let best=null;for(const b of bs){if(b.lat==null)continue;const d=dist(l.lat,l.lng,+b.lat,+b.lng);if(!best||d<best.d)best={b,d};}
+  if(byMgr&&!(cur.branches||[]).some(x=>(s.branches||[]).includes(x)))return{ok:false,msg:cur.name+' does not work at your branch.'};
+  if(s.anywhere){return{ok:true,br:best?best.b.id:(bs[0]||{}).id,dist:best?Math.round(best.d):null,msg:'Location recorded.'};}
+  if(!best)return{ok:false,msg:'No branch location is set for you. Ask your manager.'};
+  const rad=+best.b.radius||150;
+  if(best.d<=rad)return(byMgr&&!(cur.branches||[]).includes(best.b.id))?{ok:false,msg:cur.name+' is not assigned to '+best.b.name+'.'}:{ok:true,br:best.b.id,dist:Math.round(best.d),msg:'Location OK: '+Math.round(best.d)+' m from '+best.b.name+' (accuracy '+l.acc+' m)'};
+  return{ok:false,msg:'You are '+Math.round(best.d)+' m away from '+best.b.name+'. Attendance is allowed only within '+rad+' m.'};}
+async function startCam(){
+  photo=null;loc=null;$('#shot').classList.add('hide');$('#vid').classList.remove('hide');$('#bSnap').classList.remove('hide');$('#confirmRow').classList.add('hide');
+  $('#camErr')&&$('#camErr').remove();$('#vid').classList.remove('hide');$('#camTitle').textContent=byMgr?((act==='in'?'Check In':'Check Out')+' - photo of '+cur.name):((act==='in'?'Check In':'Check Out')+' - take a selfie');
+  $('#locBox').className='msg info';$('#locBox').textContent='Checking your location...';
+  show('vCam');
+  getLoc().then(l=>{loc=l;const r=evalLoc(l);loc.res=r;$('#locBox').className='msg '+(r.ok?'ok':'err');$('#locBox').innerHTML=esc(r.msg)+(r.ok?'':' <button class="btn sm sec" id="bLocRetry">Try again</button>');
+    const rb=$('#bLocRetry');if(rb)rb.onclick=startCam;});
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:640}},audio:false});$('#vid').srcObject=stream;}
+  catch(e){stream=null;$('#vid').classList.add('hide');$('#bSnap').classList.add('hide');$('#locBox').insertAdjacentHTML('afterend','<div class="msg err" id="camErr">Camera is blocked or not available. Allow camera for this page, then tap Try again. Photos cannot be uploaded from the gallery.</div>');}}
+async function flipCam(){face=face==='user'?'environment':'user';stopCam();startCam();}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
+function setShot(url){photo=url;$('#shot').src=url;$('#shot').classList.remove('hide');$('#vid').classList.add('hide');$('#bSnap').classList.add('hide');$('#confirmRow').classList.remove('hide');}
+function snap(){
+  const v=$('#vid');if(!v.videoWidth){return;}
+  const w=360,h=Math.round(v.videoHeight*w/v.videoWidth),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');x.drawImage(v,0,0,w,h);
+  x.fillStyle='#0008';x.fillRect(0,h-22,w,22);x.fillStyle='#fff';x.font='13px Arial';x.fillText(cur.name+'  '+new Date().toLocaleString('en-GB')+(byMgr?'  by '+byMgr.name:''),6,h-7);
+  stopCam();setShot(c.toDataURL('image/jpeg',0.6));}
+async function saveEvent(){
+  if(!loc||!loc.res||!loc.res.ok){$('#locBox').scrollIntoView();return;}
+  const needPh=!(byMgr&&(CFG.set||{}).mgrPhoto==='off');
+  if(needPh&&!photo)return;
+  const last=lastOf(cur.id);if(last&&Date.now()-last.t<60000){$('#locBox').className='msg err';$('#locBox').textContent='You just punched. Wait a minute.';return;}
+  const t=Date.now(),e={id:cur.id+'_'+t+'_'+act+'_'+uid(),sid:cur.id,n:cur.name,ty:act,t,d:ymd(t),br:loc.res.br,lat:+loc.lat.toFixed(6),lng:+loc.lng.toFixed(6),acc:loc.acc,dist:loc.res.dist,ph:needPh?1:0};
+  if(byMgr){e.mb=byMgr.id;e.mn=byMgr.name;}
+  if(needPh)await idbPut('photos',{id:e.id,data:photo});await idbPut('events',e);EVT.push(e);
+  $('#dTitle').textContent=(act==='in'?'Checked in ':'Checked out ')+fmtT(t);$('#dSub').textContent=cur.name+' - '+branchName(e.br);$('#dSync').textContent=hasSync()?'Sending to office...':'Saved on this device (sync is not set up).';
+  show('vDone');
+  if(hasSync())syncAll().then(ok=>{$('#dSync').textContent=ok?'Sent to office.':'Saved. It will be sent when the internet is back.';});
+  if(byMgr&&mgr){const who=cur.name,ty=act;setTimeout(()=>{openMgr(who+': '+(ty==='in'?'checked in':'checked out')+' at '+fmtT(t)+'.');},2200);}else setTimeout(()=>{cur=null;if(mgr)openMgr();else show('vHome');},mgr?2200:5000);}
+function homeInit(){
+  drawPad();
+  const tick=()=>{const n=new Date();$('#clk').textContent=n.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'});$('#dte').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});};
+  tick();setInterval(tick,1000);
+  $('#bDo').onclick=startCam;$('#bCancel').onclick=()=>{cur=null;show('vHome');};
+  $('#bFlip').onclick=flipCam;$('#mDone').onclick=mgrLogout;$('#mList').onclick=e=>{const b=e.target.closest('[data-m]');if(b)mgrPick(b.dataset.m);};$('#bSnap').onclick=snap;$('#bRetake').onclick=startCam;$('#bBack').onclick=()=>{stopCam();cur=null;if(mgr)openMgr();else show('vHome');};
+  $('#bSave').onclick=saveEvent;
+  if(!CFG||!CFG.admin){$('#homeNote').textContent='Set up the system first: tap Admin (top right).';$('#homeNote').classList.remove('hide');}}
+
+/* ---------------- admin ---------------- */
+let unlocked=false,tab='daily';
+const TABS=[['daily','Daily'],['monthly','Monthly'],['events','Punches'],['staff','Staff'],['branches','Branches'],['salary','Salary'],['settings','Settings']];
+function modal(html,onMount){const h=$('#modalHost');h.innerHTML='<div class="modal"><div class="box">'+html+'</div></div>';h.querySelector('.modal').onclick=e=>{if(e.target.classList.contains('modal'))h.innerHTML='';};if(onMount)onMount(h);return h;}
+const closeModal=()=>{$('#modalHost').innerHTML='';};
+async function adminEntry(){
+  if(unlocked){showAdmin();return;}
+  if(!CFG||!CFG.admin){
+    modal('<h3 style="margin-top:0">First-time setup</h3><label>Create the admin password</label><input type="password" id="p1" style="width:100%"><label style="margin-top:8px">Repeat password</label><input type="password" id="p2" style="width:100%"><div id="pm"></div><div style="margin-top:10px"><button class="btn" id="pOk">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
+      h.querySelector('#pOk').onclick=async()=>{const a=h.querySelector('#p1').value,b=h.querySelector('#p2').value;
+        if(a.length<4){h.querySelector('#pm').innerHTML='<div class="msg err">Use at least 4 characters.</div>';return;}
+        if(a!==b){h.querySelector('#pm').innerHTML='<div class="msg err">Passwords do not match.</div>';return;}
+        const salt=uid();CFG=CFG||newCfg();CFG.admin={salt,hash:await sha(salt+'#adm#'+a)};CFG.t=Date.now();DIRTY=true;saveCfg();unlocked=true;closeModal();showAdmin();syncAll();};});
+    return;}
+  modal('<h3 style="margin-top:0">Admin password</h3><input type="password" id="pw" style="width:100%"><div id="pm"></div><div style="margin-top:10px"><button class="btn" id="pOk">Open</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
+    const go=async()=>{if(await sha(CFG.admin.salt+'#adm#'+h.querySelector('#pw').value)===CFG.admin.hash){unlocked=true;closeModal();showAdmin();}else h.querySelector('#pm').innerHTML='<div class="msg err">Wrong password.</div>';};
+    h.querySelector('#pOk').onclick=go;h.querySelector('#pw').onkeydown=e=>{if(e.key==='Enter')go();};h.querySelector('#pw').focus();});}
+function showAdmin(){
+  $('#bAdmin').textContent='Close admin';$('#ttl').textContent='Attendance - Admin';
+  $('#tabs').innerHTML=TABS.map(t=>'<button data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('');
+  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;showAdmin();}};
+  show('vAdmin');({daily:tDaily,monthly:tMonthly,events:tEvents,staff:tStaff,branches:tBranches,salary:tSalary,settings:tSettings})[tab]();}
+function closeAdmin(){unlocked=false;$('#bAdmin').textContent='Admin';$('#ttl').textContent='Staff Attendance';show('vHome');}
+const branchSel=(id,all)=>'<select id="'+id+'">'+(all?'<option value="">All branches</option>':'')+(CFG.branches||[]).map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join('')+'</select>';
+const staffOf=br=>(CFG.staff||[]).filter(s=>s.active!==false&&(!br||(s.branches||[]).includes(br)));
+const mark=(r)=>'<span class="st-'+r.st+'">'+(STL[r.st]||'')+'</span>';
+async function photoUrl(e){
+  const p=await idbGet('photos',e.id);if(p)return p.data;
+  if(!hasSync())return null;
+  const r=await api('/contents/photos/'+e.d.slice(0,7)+'/'+e.id+'.jpg',{headers:{'Accept':'application/vnd.github.raw+json'}});
+  if(!r.ok)return null;const bl=await r.blob();const data=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(bl);});
+  await idbPut('photos',{id:e.id,data,cache:1});return data;}
+async function showPhoto(id){
+  const e=EVT.find(x=>x.id===id);if(!e)return;
+  modal('<div style="font-weight:600">'+esc(e.n)+' - '+(e.ty==='in'?'Check In':'Check Out')+' '+fmtT(e.t)+'</div><div style="color:#5b6b7c;font-size:13px">'+fmtD(e.d)+' | '+esc(branchName(e.br))+(e.dist!=null?' | '+e.dist+' m from branch':'')+'</div><div id="phb" class="msg info" style="margin-top:8px">Loading photo...</div><div style="margin-top:8px"><button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Close</button></div>');
+  const u=await photoUrl(e);const b=$('#phb');if(!b)return;
+  if(u)b.outerHTML='<img class="pv" src="'+u+'" alt="">';else b.textContent='Photo not available on this device.';}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-ph]');if(p)showPhoto(p.dataset.ph);});
+const phBtn=ev=>ev&&ev.ph?' <a href="#" data-ph="'+ev.id+'" onclick="return false" style="font-size:12px">photo</a>':'';
+const mTag=ev=>ev&&ev.mn?' <span class="pill">by '+esc(ev.mn)+'</span>':'';
+const locTag=ev=>ev?(ev.man?' <span class="pill">manual</span>':(ev.dist!=null?' <span class="pill">'+ev.dist+' m</span>':'')):'';
+
+function tDaily(){
+  const b=$('#adminBody');
+  b.innerHTML='<div class="card"><div class="row noprint"><div><label>Date</label><input type="date" id="dd" value="'+ymd(Date.now())+'"></div><div><label>Branch</label>'+branchSel('db',true)+'</div><button class="btn" id="dp">Print / PDF</button><button class="btn sec" id="ds">Sync now</button></div><div id="dt"></div></div>';
+  const draw=()=>{
+    const d=$('#dd').value,br=$('#db').value,evs=clean(),today=ymd(Date.now());
+    const rows=staffOf(br).map(s=>{const rec=recordsFor(s.id,evs)[d];return{s,r:dayStatus(s,d,rec,today)};});
+    const cnt={P:0,L:0,A:0,O:0,M:0,W:0};rows.forEach(x=>{if(cnt[x.r.st]!=null)cnt[x.r.st]++;});
+    $('#dt').innerHTML='<div class="print-h"><b>Daily attendance - '+fmtD(d)+'</b> '+(br?'('+esc(branchName(br))+')':'(All branches)')+'</div>'+
+    '<div style="margin-bottom:8px">Present '+(cnt.P+cnt.L+cnt.W)+' &middot; Late '+cnt.L+' &middot; Absent '+cnt.A+' &middot; Off '+cnt.O+' &middot; Missing punch '+cnt.M+'</div>'+
+    '<div class="tw"><table><tr><th>Staff</th><th>Branch</th><th>Shift</th><th>In</th><th>Out</th><th class="n">Worked</th><th class="n">Late</th><th class="n">Early leave</th><th class="n">Overtime</th><th>Status</th></tr>'+
+    (rows.length?rows.map(x=>{const r=x.r;return'<tr><td>'+esc(x.s.name)+'</td><td>'+esc((x.s.branches||[]).map(branchName).join(', '))+'</td><td>'+x.s.start+'-'+x.s.end+'</td><td>'+(r.in?fmtT(r.in)+locTag(r.iE)+mTag(r.iE)+phBtn(r.iE):'-')+'</td><td>'+(r.out?fmtT(r.out)+locTag(r.oE)+mTag(r.oE)+phBtn(r.oE):'-')+'</td><td class="n">'+hm(r.worked)+'</td><td class="n">'+hm(r.late)+'</td><td class="n">'+hm(r.early)+'</td><td class="n">'+hm(r.ot)+'</td><td>'+mark(r)+'</td></tr>';}).join(''):'<tr><td colspan="10">No staff.</td></tr>')+'</table></div>';};
+  $('#dd').onchange=draw;$('#db').onchange=draw;$('#dp').onclick=()=>window.print();$('#ds').onclick=async()=>{await syncAll([$('#dd').value.slice(0,7)]);draw();};draw();}
+function tMonthly(){
+  const b=$('#adminBody'),nowM=ymd(Date.now()).slice(0,7);
+  b.innerHTML='<div class="card"><div class="row noprint"><div><label>Month</label><input type="month" id="mm" value="'+nowM+'"></div><div><label>Branch</label>'+branchSel('mb',true)+'</div><button class="btn" id="mp">Print / PDF</button><button class="btn sec" id="ms">Sync this month</button></div><div id="mt"></div></div>';
+  const draw=()=>{
+    const m=$('#mm').value,br=$('#mb').value;if(!m)return;const [Y,M]=m.split('-').map(Number),nd=new Date(Y,M,0).getDate(),today=ymd(Date.now()),evs=clean();
+    const days=Array.from({length:nd},(_,i)=>m+'-'+pad(i+1));
+    const L=staffOf(br).map(s=>{const by=recordsFor(s.id,evs),rs=days.map(d=>dayStatus(s,d,by[d],today));
+      const sum={pr:0,late:0,lateMin:0,earlyMin:0,otMin:0,ab:0,off:0,mi:0,wk:0};
+      rs.forEach(r=>{if(r.st==='P'||r.st==='L'||r.st==='W')sum.pr++;if(r.st==='L'){sum.late++;}sum.lateMin+=r.late;sum.earlyMin+=r.early;sum.otMin+=r.ot;if(r.st==='A')sum.ab++;if(r.st==='O')sum.off++;if(r.st==='M')sum.mi++;sum.wk+=r.worked;});
+      return{s,rs,sum};});
+    const ch={P:'P',L:'L',A:'A',O:'O',M:'M',W:'P','-':''};
+    $('#mt').innerHTML='<div class="print-h"><b>Monthly attendance - '+new Date(Y,M-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'})+'</b> '+(br?'('+esc(branchName(br))+')':'(All branches)')+'</div>'+
+    '<div class="tw"><table><tr><th>Staff</th><th class="n">Present</th><th class="n">Late days</th><th class="n">Late (h:mm)</th><th class="n">Early leave</th><th class="n">Overtime</th><th class="n">Absent</th><th class="n">Off</th><th class="n">Missing punch</th><th class="n">Worked (h:mm)</th></tr>'+
+    (L.length?L.map(x=>'<tr><td>'+esc(x.s.name)+'</td><td class="n">'+x.sum.pr+'</td><td class="n">'+x.sum.late+'</td><td class="n">'+hm(x.sum.lateMin)+'</td><td class="n">'+hm(x.sum.earlyMin)+'</td><td class="n">'+hm(x.sum.otMin)+'</td><td class="n">'+x.sum.ab+'</td><td class="n">'+x.sum.off+'</td><td class="n">'+x.sum.mi+'</td><td class="n">'+hm(x.sum.wk)+'</td></tr>').join(''):'<tr><td colspan="10">No staff.</td></tr>')+'</table></div>'+
+    '<div style="margin:14px 0 6px;font-weight:600">Day by day <span class="pill">P present</span> <span class="pill">L late</span> <span class="pill">A absent</span> <span class="pill">O off</span> <span class="pill">M missing punch</span></div>'+
+    '<div class="tw"><table class="grid"><tr><th style="text-align:left">Staff</th>'+days.map((d,i)=>'<th>'+(i+1)+'</th>').join('')+'</tr>'+
+    L.map(x=>'<tr><td style="text-align:left">'+esc(x.s.name)+'</td>'+x.rs.map(r=>'<td class="st-'+(r.st==='W'?'P':r.st)+'">'+(ch[r.st]||'')+'</td>').join('')+'</tr>').join('')+'</table></div>';};
+  $('#mm').onchange=draw;$('#mb').onchange=draw;$('#mp').onclick=()=>window.print();$('#ms').onclick=async()=>{await syncAll([$('#mm').value]);draw();};draw();}
+function tEvents(){
+  const b=$('#adminBody'),t0=ymd(Date.now());
+  b.innerHTML='<div class="card"><div class="row"><div><label>From</label><input type="date" id="ef" value="'+t0+'"></div><div><label>To</label><input type="date" id="et" value="'+t0+'"></div><div><label>Staff</label><select id="es"><option value="">All staff</option>'+(CFG.staff||[]).map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><button class="btn sec" id="eg">Sync now</button></div><div id="el"></div>'+
+   '<h3>Add a manual punch</h3><div class="row"><div><label>Staff</label><select id="ms2">'+(CFG.staff||[]).filter(s=>s.active!==false).map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')+'</select></div><div><label>Date</label><input type="date" id="md" value="'+t0+'"></div><div><label>Time</label><input type="time" id="mtm" value="09:00"></div><div><label>Type</label><select id="mty"><option value="in">Check In</option><option value="out">Check Out</option></select></div><div><label>Reason (required)</label><input id="mn" style="width:200px"></div><button class="btn" id="ma">Add</button></div><div id="mmsg"></div></div>';
+  const draw=()=>{
+    const f=$('#ef').value,t=$('#et').value,s=$('#es').value,v=voided();
+    const L=EVT.filter(e=>e.ty!=='void'&&e.d>=f&&e.d<=t&&(!s||e.sid===s)).sort((a,b)=>b.t-a.t);
+    const mc={};L.forEach(e=>{if(e.mn&&!v.has(e.id))mc[e.mn]=(mc[e.mn]||0)+1;});const mTot=Object.entries(mc);
+    $('#el').innerHTML=(mTot.length?'<div class="msg info">Punches marked by managers in this period: '+mTot.map(([k,x])=>esc(k)+' '+x).join(' &middot; ')+'</div>':'')+'<div class="tw"><table><tr><th>Date</th><th>Time</th><th>Staff</th><th>Type</th><th>Branch</th><th>Location</th><th>Note</th><th></th></tr>'+
+     (L.length?L.map(e=>'<tr style="'+(v.has(e.id)?'opacity:.45;text-decoration:line-through':'')+'"><td>'+fmtD(e.d)+'</td><td>'+fmtT(e.t)+'</td><td>'+esc(e.n)+'</td><td>'+(e.ty==='in'?'In':'Out')+'</td><td>'+esc(branchName(e.br))+'</td><td>'+(e.man?'<span class="pill">manual</span>':(e.dist!=null?e.dist+' m':'-')+(e.acc?' (&plusmn;'+e.acc+')':''))+mTag(e)+phBtn(e)+'</td><td>'+esc(e.note||'')+'</td><td>'+(v.has(e.id)?'voided':'<button class="btn sm red" data-void="'+e.id+'">Void</button>')+'</td></tr>').join(''):'<tr><td colspan="8">No punches.</td></tr>')+'</table></div>';};
+  b.onclick=async e=>{const x=e.target.closest('[data-void]');if(!x)return;const o=EVT.find(z=>z.id===x.dataset.void);
+    modal('<b>Void this punch?</b><div style="margin:6px 0">'+esc(o.n)+' - '+(o.ty==='in'?'In':'Out')+' '+fmtT(o.t)+' ('+fmtD(o.d)+')</div><label>Reason (required)</label><input id="vr" style="width:100%"><div style="margin-top:10px"><button class="btn red" id="vy">Yes, void</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">No</button></div>',h=>{
+      h.querySelector('#vy').onclick=async()=>{const r=h.querySelector('#vr').value.trim();if(!r)return;const t=Date.now(),ve={id:'void_'+t+'_'+uid(),sid:o.sid,n:o.n,ty:'void',t,d:o.d,ref:o.id,note:r,by:'admin'};await idbPut('events',ve);EVT.push(ve);closeModal();draw();syncAll();};});};
+  ['ef','et','es'].forEach(i=>$('#'+i).onchange=draw);
+  $('#eg').onclick=async()=>{await syncAll([$('#ef').value.slice(0,7),$('#et').value.slice(0,7)]);draw();};
+  $('#ma').onclick=async()=>{
+    const sid=$('#ms2').value,d=$('#md').value,tm=$('#mtm').value,n=$('#mn').value.trim(),s=(CFG.staff||[]).find(x=>x.id===sid);
+    if(!s||!d||!tm||!n){$('#mmsg').innerHTML='<div class="msg err">Fill staff, date, time and reason.</div>';return;}
+    const t=new Date(d+'T'+tm).getTime(),ty=$('#mty').value,e={id:sid+'_'+t+'_'+ty+'_'+uid(),sid,n:s.name,ty,t,d,br:(s.branches||[])[0],man:1,note:n,by:'admin'};
+    await idbPut('events',e);EVT.push(e);$('#mmsg').innerHTML='<div class="msg ok">Added.</div>';$('#ef').value=$('#ef').value>d?d:$('#ef').value;$('#et').value=$('#et').value<d?d:$('#et').value;draw();syncAll();};
+  draw();}
+function cfgSaved(){CFG.t=Date.now();DIRTY=true;saveCfg();syncAll();}
+function tStaff(){
+  const b=$('#adminBody');
+  const draw=()=>{b.innerHTML='<div class="card"><div class="row"><button class="btn" id="sa">+ Add staff</button></div><div class="tw"><table><tr><th>Name</th><th>Branches</th><th>Shift</th><th>Grace</th><th>Weekly off</th><th>Location</th><th>Status</th><th></th></tr>'+
+    ((CFG.staff||[]).length?(CFG.staff||[]).map(s=>'<tr style="'+(s.active===false?'opacity:.5':'')+'"><td>'+esc(s.name)+(s.mgr?' <span class="pill">Manager</span>':'')+'</td><td>'+esc((s.branches||[]).map(branchName).join(', '))+'</td><td>'+s.start+' - '+s.end+'</td><td>'+(s.grace||0)+' min</td><td>'+(s.off===''||s.off==null?'-':DN[s.off])+'</td><td>'+(s.anywhere?'Any place':'At branch')+'</td><td>'+(s.active===false?'Inactive':'Active')+'</td><td><button class="btn sm sec" data-e="'+s.id+'">Edit</button></td></tr>').join(''):'<tr><td colspan="8">No staff yet. Add branches first, then staff.</td></tr>')+'</table></div></div>';
+    $('#sa').onclick=()=>edit(null);};
+  b.onclick=e=>{const x=e.target.closest('[data-e]');if(x)edit(x.dataset.e);};
+  function edit(id){
+    const s=id?CFG.staff.find(z=>z.id===id):{name:'',branches:[],start:'09:00',end:'18:00',grace:10,off:'',anywhere:false,active:true};
+    if(!(CFG.branches||[]).length){modal('<div class="msg err">Add at least one branch first (Branches tab).</div><button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">OK</button>');return;}
+    modal('<h3 style="margin-top:0">'+(id?'Edit staff':'Add staff')+'</h3><div class="row"><div><label>Name</label><input id="fn" value="'+esc(s.name)+'"></div><div><label>PIN (4 digits)'+(id?' - leave empty to keep':'')+'</label><input id="fp" inputmode="numeric" maxlength="4" style="width:130px"></div></div>'+
+     '<label>Works at (tick the branches)</label><div style="margin-bottom:8px">'+(CFG.branches||[]).map(x=>'<label style="display:inline-block;margin-right:12px;font-size:14px;color:#1c2b3a"><input type="checkbox" class="fb" value="'+x.id+'" '+((s.branches||[]).includes(x.id)?'checked':'')+'> '+esc(x.name)+'</label>').join('')+'</div>'+
+     '<div class="row"><div><label>Shift start</label><input type="time" id="fs" value="'+s.start+'"></div><div><label>Shift end</label><input type="time" id="fe" value="'+s.end+'"></div><div><label>Grace (min)</label><input type="number" id="fg" value="'+(s.grace||0)+'" style="width:80px"></div></div>'+
+     '<div class="row"><div><label>Weekly off</label><select id="fo"><option value="">None</option>'+DN.map((n,i)=>'<option value="'+i+'" '+(String(s.off)===String(i)?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div><label>Counts from (first working day)</label><input type="date" id="fsn" value="'+(s.since||ymd(Date.now()))+'"></div></div>'+
+     '<div class="row"><div><label>Monthly salary (Rs)</label><input type="number" id="fsal" min="0" value="'+(s.salary||'')+'" style="width:150px"></div></div>'+
+     '<label style="font-size:14px;color:#1c2b3a;display:block;margin-bottom:6px"><input type="checkbox" id="fmg" '+(s.mgr?'checked':'')+'> Manager: can mark attendance for the staff of the branches ticked above</label>'+
+     '<label style="font-size:14px;color:#1c2b3a"><input type="checkbox" id="fa" '+(s.anywhere?'checked':'')+'> Can punch from any place (skip location check)</label>'+
+     '<label style="font-size:14px;color:#1c2b3a;margin-top:6px"><input type="checkbox" id="fx" '+(s.active===false?'':'checked')+'> Active</label><div id="fm"></div>'+
+     '<div style="margin-top:10px"><button class="btn" id="fok">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
+      h.querySelector('#fok').onclick=async()=>{
+        const nm=h.querySelector('#fn').value.trim(),pn=h.querySelector('#fp').value.trim(),brs=[...h.querySelectorAll('.fb:checked')].map(x=>x.value),m=h.querySelector('#fm');
+        if(!nm){m.innerHTML='<div class="msg err">Enter a name.</div>';return;}
+        if((!id||pn)&&!/^\d{4}$/.test(pn)){m.innerHTML='<div class="msg err">PIN must be exactly 4 digits.</div>';return;}
+        if(!brs.length){m.innerHTML='<div class="msg err">Tick at least one branch.</div>';return;}
+        let hash=s.pin;if(pn){hash=await sha(CFG.admin.salt+pn);if(CFG.staff.some(z=>z.pin===hash&&z.id!==id)){m.innerHTML='<div class="msg err">This PIN is already used by another staff member.</div>';return;}}
+        const o=Object.assign(s,{name:nm,pin:hash,branches:brs,start:h.querySelector('#fs').value,end:h.querySelector('#fe').value,grace:+h.querySelector('#fg').value||0,off:h.querySelector('#fo').value,since:h.querySelector('#fsn').value,anywhere:h.querySelector('#fa').checked,mgr:h.querySelector('#fmg').checked,salary:+h.querySelector('#fsal').value||0,active:h.querySelector('#fx').checked});
+        if(!id){o.id='s'+uid();CFG.staff.push(o);}
+        cfgSaved();closeModal();draw();};});}
+  draw();}
+function tBranches(){
+  const b=$('#adminBody');
+  const draw=()=>{b.innerHTML='<div class="card"><div class="row"><button class="btn" id="ba">+ Add branch</button></div><div class="tw"><table><tr><th>Branch</th><th>Latitude</th><th>Longitude</th><th>Allowed distance</th><th></th></tr>'+
+    ((CFG.branches||[]).length?CFG.branches.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+(x.lat??'-')+'</td><td>'+(x.lng??'-')+'</td><td>'+(x.radius||150)+' m</td><td><button class="btn sm sec" data-e="'+x.id+'">Edit</button></td></tr>').join(''):'<tr><td colspan="5">No branches yet.</td></tr>')+'</table></div></div>';
+    $('#ba').onclick=()=>edit(null);};
+  b.onclick=e=>{const x=e.target.closest('[data-e]');if(x)edit(x.dataset.e);};
+  function edit(id){
+    const x=id?CFG.branches.find(z=>z.id===id):{name:'',lat:'',lng:'',radius:150};
+    modal('<h3 style="margin-top:0">'+(id?'Edit branch':'Add branch')+'</h3><label>Branch name</label><input id="bn" value="'+esc(x.name)+'" style="width:100%"><div class="msg info" style="margin-top:10px">Stand inside the branch with this phone and tap the button to save the branch location.</div><button class="btn sec" id="bg">Use my current location</button><div id="bgm" style="margin-top:6px"></div>'+
+     '<div class="row" style="margin-top:8px"><div><label>Latitude</label><input id="bla" value="'+x.lat+'" style="width:140px"></div><div><label>Longitude</label><input id="blo" value="'+x.lng+'" style="width:140px"></div><div><label>Allowed distance (m)</label><input id="br" type="number" value="'+(x.radius||150)+'" style="width:110px"></div></div><div id="bm"></div>'+
+     '<div style="margin-top:10px"><button class="btn" id="bok">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
+      h.querySelector('#bg').onclick=async()=>{h.querySelector('#bgm').textContent='Getting location...';const l=await getLoc();if(l.err){h.querySelector('#bgm').innerHTML='<div class="msg err">'+esc(l.err)+'</div>';return;}h.querySelector('#bla').value=l.lat.toFixed(6);h.querySelector('#blo').value=l.lng.toFixed(6);h.querySelector('#bgm').innerHTML='<div class="msg ok">Location set (accuracy '+l.acc+' m).</div>';};
+      h.querySelector('#bok').onclick=()=>{const nm=h.querySelector('#bn').value.trim(),la=parseFloat(h.querySelector('#bla').value),lo=parseFloat(h.querySelector('#blo').value);
+        if(!nm||isNaN(la)||isNaN(lo)){h.querySelector('#bm').innerHTML='<div class="msg err">Enter the name and the location.</div>';return;}
+        const o=Object.assign(x,{name:nm,lat:la,lng:lo,radius:+h.querySelector('#br').value||150});if(!id){o.id='b'+uid();CFG.branches.push(o);}
+        cfgSaved();closeModal();draw();};});}
+  draw();}
+const SALDEF={ab:1,ln:3,lh:0,eh:0,ot:1,mp:'paid',db:'cal'};
+function salRule(k){const r=(CFG.set&&CFG.set.sal)||{};return r[k]!=null?r[k]:SALDEF[k];}
+const money=n=>Math.round(n).toLocaleString('en-US');
+function calcSalary(s,m,evs){
+  const [Y,M]=m.split('-').map(Number),nd=new Date(Y,M-1+1,0).getDate(),today=ymd(Date.now()),by=recordsFor(s.id,evs);
+  const days=Array.from({length:nd},(_,i)=>m+'-'+pad(i+1));
+  const c={pr:0,late:0,lateMin:0,earlyMin:0,otMin:0,ab:0,mi:0,off:0};
+  days.forEach(d=>{const r=dayStatus(s,d,by[d],today);if(r.st==='P'||r.st==='L'||r.st==='W')c.pr++;if(r.st==='L')c.late++;c.lateMin+=r.late;c.earlyMin+=r.early;c.otMin+=r.ot;if(r.st==='A')c.ab++;if(r.st==='M')c.mi++;if(r.st==='O')c.off++;});
+  const sal=+s.salary||0,dr=sal/(salRule('db')==='30'?30:nd);
+  const shH=Math.max(1,(shiftDT(m+'-01',s.end,s.start)-shiftDT(m+'-01',s.start))/3600000),hr=dr/shH;
+  const absDays=c.ab+(salRule('mp')==='absent'?c.mi:0);
+  const dAb=absDays*salRule('ab')*dr;
+  const lateCut=+salRule('ln')>0?Math.floor(c.late/salRule('ln')):0,dLate=lateCut*dr+(c.lateMin/60)*hr*salRule('lh');
+  const dEarly=(c.earlyMin/60)*hr*salRule('eh'),pOt=(c.otMin/60)*hr*salRule('ot');
+  const a=((CFG.adj||{})[m]||{})[s.id]||{add:0,ded:0,note:''};
+  const net=sal-dAb-dLate-dEarly+pOt+(+a.add||0)-(+a.ded||0);
+  return{c,sal,dr,dAb,dLate,dEarly,pOt,a,net:Math.max(0,net),lateCut,absDays};}
+function tSalary(){
+  const b=$('#adminBody'),nowM=ymd(Date.now()).slice(0,7);
+  b.innerHTML='<div class="card"><div class="row noprint"><div><label>Month</label><input type="month" id="sm2" value="'+nowM+'"></div><div><label>Branch</label>'+branchSel('sb',true)+'</div><button class="btn" id="sp">Print / PDF</button><button class="btn sec" id="sc">Download CSV</button><button class="btn sec" id="ss2">Sync this month</button></div><div class="msg info noprint">Salary is worked out automatically from attendance and the rules in Settings. Set each person\'s monthly salary in the Staff tab. Add a bonus, advance or other deduction with the Adjust button.</div><div id="st2"></div></div>';
+  let rowsData=[];
+  const draw=()=>{
+    const m=$('#sm2').value,br=$('#sb').value;if(!m)return;const evs=clean();
+    rowsData=staffOf(br).map(s=>({s,r:calcSalary(s,m,evs)}));
+    const tot=rowsData.reduce((a,x)=>a+x.r.net,0),ml=new Date(m+'-01T00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    $('#st2').innerHTML='<div class="print-h"><b>Salary sheet - '+ml+'</b> '+(br?'('+esc(branchName(br))+')':'(All branches)')+'</div>'+
+    '<div class="tw"><table><tr><th>Staff</th><th class="n">Salary</th><th class="n">Present</th><th class="n">Absent</th><th class="n">Late days</th><th class="n">Overtime</th><th class="n">Absent cut</th><th class="n">Late/early cut</th><th class="n">Overtime pay</th><th class="n">Bonus / Ded.</th><th class="n">Net salary</th><th class="noprint"></th></tr>'+
+    (rowsData.length?rowsData.map(x=>{const r=x.r,a=r.a;return'<tr><td>'+esc(x.s.name)+(r.c.mi?' <span class="pill" title="Missing punches">'+r.c.mi+' missing</span>':'')+'</td><td class="n">'+(r.sal?money(r.sal):'<i>not set</i>')+'</td><td class="n">'+r.c.pr+'</td><td class="n">'+r.c.ab+'</td><td class="n">'+r.c.late+'</td><td class="n">'+hm(r.c.otMin)+'</td><td class="n">'+(r.dAb?'-'+money(r.dAb):'0')+'</td><td class="n">'+((r.dLate+r.dEarly)?'-'+money(r.dLate+r.dEarly):'0')+'</td><td class="n">'+(r.pOt?'+'+money(r.pOt):'0')+'</td><td class="n">'+((+a.add||0)?'+'+money(a.add):'')+((+a.ded||0)?' -'+money(a.ded):'')+((a.note)?'<br><small>'+esc(a.note)+'</small>':'')+'</td><td class="n"><b>'+money(r.net)+'</b></td><td class="noprint"><button class="btn sm sec" data-adj="'+x.s.id+'">Adjust</button></td></tr>';}).join('')+'<tr><td><b>Total</b></td><td class="n">'+money(rowsData.reduce((a,x)=>a+x.r.sal,0))+'</td><td colspan="8"></td><td class="n"><b>'+money(tot)+'</b></td><td class="noprint"></td></tr>':'<tr><td colspan="12">No staff.</td></tr>')+'</table></div>'+
+    '<div style="margin-top:8px;font-size:12.5px;color:#5b6b7c">Day rate = salary / '+(salRule('db')==='30'?'30':'days in month')+'. Absent: '+salRule('ab')+' day cut each. Late: '+(+salRule('ln')>0?'every '+salRule('ln')+' late days = 1 day cut':'no day cut')+'. Overtime paid at '+salRule('ot')+'x hourly rate. Missing punch = '+(salRule('mp')==='paid'?'paid':'absent')+'. Today and future days are not counted as absent.</div>';};
+  $('#sm2').onchange=draw;$('#sb').onchange=draw;$('#sp').onclick=()=>window.print();
+  $('#ss2').onclick=async()=>{await syncAll([$('#sm2').value]);draw();};
+  $('#sc').onclick=()=>{const m=$('#sm2').value,h=['Staff','Salary','Present','Absent','Late days','Overtime min','Absent cut','Late/early cut','Overtime pay','Bonus','Deduction','Net'];
+    const rows=rowsData.map(x=>{const r=x.r;return[x.s.name,r.sal,r.c.pr,r.c.ab,r.c.late,Math.round(r.c.otMin),Math.round(r.dAb),Math.round(r.dLate+r.dEarly),Math.round(r.pOt),r.a.add||0,r.a.ded||0,Math.round(r.net)];});
+    const csv=[h].concat(rows).map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='Salary_'+m+'.csv';a.click();};
+  b.onclick=e=>{const x=e.target.closest('[data-adj]');if(!x)return;const id=x.dataset.adj,m=$('#sm2').value,s=CFG.staff.find(z=>z.id===id),a=((CFG.adj||{})[m]||{})[id]||{add:0,ded:0,note:''};
+    modal('<h3 style="margin-top:0">Adjust - '+esc(s.name)+' ('+m+')</h3><div class="row"><div><label>Bonus (+ Rs)</label><input type="number" id="aa" value="'+(a.add||0)+'" style="width:120px"></div><div><label>Advance / other deduction (- Rs)</label><input type="number" id="ad" value="'+(a.ded||0)+'" style="width:120px"></div></div><label>Note</label><input id="an" value="'+esc(a.note||'')+'" style="width:100%"><div style="margin-top:10px"><button class="btn" id="aok">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
+      h.querySelector('#aok').onclick=()=>{CFG.adj=CFG.adj||{};CFG.adj[m]=CFG.adj[m]||{};CFG.adj[m][id]={add:+h.querySelector('#aa').value||0,ded:+h.querySelector('#ad').value||0,note:h.querySelector('#an').value.trim()};cfgSaved();closeModal();draw();};});};
+  draw();}
+function tSettings(){
+  const b=$('#adminBody');
+  b.innerHTML='<div class="card"><h3 style="margin-top:0">Rules</h3><div class="row"><div><label>Count overtime only after (minutes past shift end)</label><input type="number" id="so" value="'+((CFG.set||{}).ot||30)+'" style="width:100px"></div><div><label>Photo when a manager marks someone</label><select id="smp"><option value="req">Required</option><option value="off" '+(((CFG.set||{}).mgrPhoto==='off')?'selected':'')+'>Not required</option></select></div><button class="btn" id="sor">Save</button></div><div id="som"></div></div>'+
+  '<div class="card"><h3 style="margin-top:0">Salary rules</h3><div class="row">'+
+  '<div><label>Absent day deduction (days of pay)</label><input type="number" step="0.5" id="rab" value="'+salRule('ab')+'" style="width:110px"></div>'+
+  '<div><label>Every N late days = 1 day cut (0 = off)</label><input type="number" id="rln" value="'+salRule('ln')+'" style="width:110px"></div>'+
+  '<div><label>Late deduction per hour of lateness (0 = off, hourly rate x this)</label><input type="number" step="0.1" id="rlh" value="'+salRule('lh')+'" style="width:110px"></div>'+
+  '<div><label>Early leave deduction per hour (hourly rate x this, 0 = off)</label><input type="number" step="0.1" id="reh" value="'+salRule('eh')+'" style="width:110px"></div></div><div class="row">'+
+  '<div><label>Overtime pay (hourly rate x this, 0 = off)</label><input type="number" step="0.1" id="rot" value="'+salRule('ot')+'" style="width:110px"></div>'+
+  '<div><label>Missing punch counts as</label><select id="rmp"><option value="paid" '+(salRule('mp')==='paid'?'selected':'')+'>Paid (full day)</option><option value="absent" '+(salRule('mp')==='absent'?'selected':'')+'>Absent</option></select></div>'+
+  '<div><label>Day rate = salary divided by</label><select id="rdb"><option value="cal" '+(salRule('db')==='cal'?'selected':'')+'>Days in the month</option><option value="30" '+(salRule('db')==='30'?'selected':'')+'>Fixed 30 days</option></select></div>'+
+  '<button class="btn" id="rsv">Save rules</button></div><div id="rsm"></div></div>'+
+  '<div class="card"><h3 style="margin-top:0">Admin password</h3><div class="row"><div><label>New password</label><input type="password" id="np"></div><button class="btn" id="npb">Change</button></div><div id="npm"></div></div>'+
+  '<div class="card"><h3 style="margin-top:0">Sync</h3><div class="msg info">Data is kept in a private GitHub repository so every phone and the office see the same records.</div><div class="row"><div><label>Data repository (owner/name)</label><input id="sr" value="'+esc(REPO())+'" style="width:260px"></div><div><label>Access token</label><input id="sk" type="password" value="'+esc(K())+'" style="width:260px"></div><button class="btn" id="ss">Save and sync</button></div><div id="sm"></div>'+
+  '<div class="row"><button class="btn sec" id="sl">Copy staff setup link</button><button class="btn sec" id="sn">Sync now</button></div><div class="sync" style="color:#5b6b7c">Send the setup link to each staff phone once. It stores the token on that phone; nothing else is needed.</div></div>'+
+  '<div class="card"><h3 style="margin-top:0">Backup</h3><button class="btn sec" id="bk">Download backup (JSON)</button></div>';
+  $('#sor').onclick=()=>{CFG.set=CFG.set||{};CFG.set.ot=+$('#so').value||30;CFG.set.mgrPhoto=$('#smp').value;cfgSaved();$('#som').innerHTML='<div class="msg ok">Saved.</div>';};
+  $('#rsv').onclick=()=>{CFG.set=CFG.set||{};CFG.set.sal={ab:+$('#rab').value||0,ln:+$('#rln').value||0,lh:+$('#rlh').value||0,eh:+$('#reh').value||0,ot:+$('#rot').value||0,mp:$('#rmp').value,db:$('#rdb').value};cfgSaved();$('#rsm').innerHTML='<div class="msg ok">Saved.</div>';};
+  $('#npb').onclick=async()=>{const p=$('#np').value;if(p.length<4){$('#npm').innerHTML='<div class="msg err">Use at least 4 characters.</div>';return;}CFG.admin.hash=await sha(CFG.admin.salt+'#adm#'+p);cfgSaved();$('#npm').innerHTML='<div class="msg ok">Password changed on all devices.</div>';};
+  $('#ss').onclick=async()=>{ls.set('att.r',$('#sr').value.trim());ls.set('att.k',$('#sk').value.trim());$('#sm').innerHTML='<div class="msg info">Syncing...</div>';const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Connected and synced.</div>':'<div class="msg err">Could not sync. Check the repository name and token.</div>';};
+  $('#sn').onclick=async()=>{const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Synced.</div>':'<div class="msg err">Sync failed.</div>';};
+  $('#sl').onclick=async()=>{if(!hasSync()){$('#sm').innerHTML='<div class="msg err">Save the repository and token first.</div>';return;}const u=location.href.split('#')[0]+'#k='+encodeURIComponent(K())+'&r='+encodeURIComponent(REPO());try{await navigator.clipboard.writeText(u);$('#sm').innerHTML='<div class="msg ok">Setup link copied.</div>';}catch(e){prompt('Copy this link',u);}};
+  $('#bk').onclick=()=>{const bl=new Blob([JSON.stringify({config:CFG,events:EVT},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='Attendance_Backup_'+ymd(Date.now())+'.json';a.click();};}
+
+/* ---------------- boot ---------------- */
+(async()=>{
+  const m=location.hash.match(/k=([^&]+)/),r=location.hash.match(/r=([^&]+)/);
+  if(m){ls.set('att.k',decodeURIComponent(m[1]));if(r)ls.set('att.r',decodeURIComponent(r[1]));history.replaceState(null,'',location.pathname+location.search);}
+  EVT=await idbAll('events');
+  homeInit();
+  $('#bAdmin').onclick=()=>{if(!$('#vAdmin').classList.contains('hide'))closeAdmin();else adminEntry();};
+  $('#lnkSetup').onclick=()=>{modal('<h3 style="margin-top:0">Sync setup</h3><div class="msg info">'+(hasSync()?'This phone is connected to the office data.':'This phone is not connected yet. Open the setup link sent by the manager.')+'</div><button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Close</button>');};
+  if(hasSync())syncAll().then(()=>{if(CFG&&CFG.admin){$('#homeNote').classList.add('hide');}});
+  setInterval(()=>{if(hasSync()&&!document.hidden)syncAll().then(()=>{if(unlocked&&!$('#vAdmin').classList.contains('hide')&&['daily','monthly'].includes(tab)&&!document.querySelector('.modal'))showAdmin();});},60000);
+  window.__att={get CFG(){return CFG;},get EVT(){return EVT;},syncAll,recordsFor,dayStatus,clean};
+})();
+})();
+</script></body></html>
