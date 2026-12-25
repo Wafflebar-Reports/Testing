@@ -147,8 +147,14 @@ const hasSync=()=>!!(K()&&REPO());
 const api=async(path,opt={})=>{
   const r=await fetch('https://api.github.com/repos/'+REPO()+path,Object.assign({},opt,{headers:Object.assign({'Authorization':'Bearer '+K(),'Accept':'application/vnd.github+json'},opt.headers||{})}));
   return r;};
+const explain=()=>{const m=lastErr.match(/(\d{3})/),c=m?m[1]:'';
+  if(c==='401')return 'GitHub rejected the token (401). The token is wrong, was cut when pasting, or has been deleted/expired. Create a new token and paste it again.';
+  if(c==='403')return 'The token has no permission (403). Open the token settings and set Contents = Read and write for this repository.';
+  if(c==='404')return 'GitHub cannot find this repository for this token (404). Check the name is exactly Owner/Repo, and that the token was created with this repository selected under Only select repositories.';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(lastErr))return 'No internet connection or GitHub is blocked on this network.';
+  return 'Sync failed'+(lastErr?' ('+lastErr+')':'')+'.';};
 const b64=s=>btoa(unescape(encodeURIComponent(s))),unb64=s=>decodeURIComponent(escape(atob(s.replace(/\n/g,''))));
-let syncing=false;
+let syncing=false,lastErr='';
 const setSt=t=>{$('#syncSt').textContent=t;};
 async function putFile(path,content,msg,b64done){
   let body={message:msg,content:b64done?content:b64(content)};
@@ -158,7 +164,7 @@ async function putFile(path,content,msg,b64done){
   return r;}
 async function syncConfig(){
   const g=await api('/contents/config.json');
-  if(g.status===404){if(CFG&&CFG.admin){const r=await putFile('config.json',JSON.stringify(CFG),'config');if(r.ok){DIRTY=false;saveCfg();}}return;}
+  if(g.status===404){if(CFG&&CFG.admin){const r=await putFile('config.json',JSON.stringify(CFG),'config');if(r.ok){DIRTY=false;saveCfg();}else throw new Error('config upload '+r.status);}return;}
   if(!g.ok)throw new Error('config '+g.status);
   const j=await g.json();const rem=JSON.parse(unb64(j.content));
   if(DIRTY&&CFG&&CFG.t>=(rem.t||0)){const body={message:'config',content:b64(JSON.stringify(CFG)),sha:j.sha};const r=await api('/contents/config.json',{method:'PUT',body:JSON.stringify(body)});if(!r.ok)throw new Error('config put '+r.status);DIRTY=false;saveCfg();}
@@ -189,9 +195,10 @@ async function pullEvents(months){
 const recentMonths=()=>{const o=[],d=new Date();for(let i=0;i<3;i++){o.push(d.getFullYear()+'-'+pad(d.getMonth()+1));d.setMonth(d.getMonth()-1,1);}return o;};
 async function syncAll(months){
   if(!hasSync()){setSt('');return false;}
+  lastErr='';
   if(syncing)return false;syncing=true;setSt('Syncing...');
   try{await syncConfig();await pushPending();await pullEvents(months||recentMonths());setSt('Synced '+fmtT(Date.now()));return true;}
-  catch(e){setSt('Sync failed (will retry)');return false;}
+  catch(e){lastErr=String((e&&e.message)||e);setSt('Sync failed (will retry)');return false;}
   finally{syncing=false;}}
 
 /* ---------------- calculations ---------------- */
@@ -521,8 +528,8 @@ function tSettings(){
   $('#sor').onclick=()=>{CFG.set=CFG.set||{};CFG.set.ot=+$('#so').value||30;CFG.set.mgrPhoto=$('#smp').value;cfgSaved();$('#som').innerHTML='<div class="msg ok">Saved.</div>';};
   $('#rsv').onclick=()=>{CFG.set=CFG.set||{};CFG.set.sal={ab:+$('#rab').value||0,ln:+$('#rln').value||0,lh:+$('#rlh').value||0,eh:+$('#reh').value||0,ot:+$('#rot').value||0,mp:$('#rmp').value,db:$('#rdb').value};cfgSaved();$('#rsm').innerHTML='<div class="msg ok">Saved.</div>';};
   $('#npb').onclick=async()=>{const p=$('#np').value;if(p.length<4){$('#npm').innerHTML='<div class="msg err">Use at least 4 characters.</div>';return;}CFG.admin.hash=await sha(CFG.admin.salt+'#adm#'+p);cfgSaved();$('#npm').innerHTML='<div class="msg ok">Password changed on all devices.</div>';};
-  $('#ss').onclick=async()=>{ls.set('att.r',$('#sr').value.trim());ls.set('att.k',$('#sk').value.trim());$('#sm').innerHTML='<div class="msg info">Syncing...</div>';const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Connected and synced.</div>':'<div class="msg err">Could not sync. Check the repository name and token.</div>';};
-  $('#sn').onclick=async()=>{const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Synced.</div>':'<div class="msg err">Sync failed.</div>';};
+  $('#ss').onclick=async()=>{ls.set('att.r',$('#sr').value.trim());ls.set('att.k',$('#sk').value.replace(/\s+/g,''));$('#sm').innerHTML='<div class="msg info">Syncing...</div>';const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Connected and synced.</div>':'<div class="msg err">Could not sync. '+esc(explain())+'</div>';};
+  $('#sn').onclick=async()=>{const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Synced.</div>':'<div class="msg err">'+esc(explain())+'</div>';};
   $('#sl').onclick=async()=>{if(!hasSync()){$('#sm').innerHTML='<div class="msg err">Save the repository and token first.</div>';return;}const u=location.href.split('#')[0]+'#k='+encodeURIComponent(K())+'&r='+encodeURIComponent(REPO());try{await navigator.clipboard.writeText(u);$('#sm').innerHTML='<div class="msg ok">Setup link copied.</div>';}catch(e){prompt('Copy this link',u);}};
   $('#bk').onclick=()=>{const bl=new Blob([JSON.stringify({config:CFG,events:EVT},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='Attendance_Backup_'+ymd(Date.now())+'.json';a.click();};}
 
