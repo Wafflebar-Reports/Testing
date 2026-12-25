@@ -50,7 +50,16 @@ input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #b9c6d4;bor
 .foot a{color:#5b6b7c;cursor:pointer;text-decoration:underline}
 .sync{font-size:12px;color:#5b6b7c}
 .print-h{display:none}
+img.th{width:34px;height:44px;object-fit:cover;border-radius:4px;vertical-align:middle;background:#e6ebf1;cursor:pointer}
+.erep{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+.erep h2{margin:0;font-size:19px;color:#1f3a5f}.erep .sub{color:#5b6b7c;font-size:13px;margin-bottom:8px}
+.sumg{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin:8px 0}
+.sumg div{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px;color:#5b6b7c}.sumg b{display:block;font-size:15px;color:#1c2b3a}
+.sig{display:flex;justify-content:space-between;margin-top:26px;font-size:12px;color:#5b6b7c}.sig span{border-top:1px solid #888;padding-top:3px;min-width:160px;text-align:center}
 @media print{
+ .erep{border:0;padding:0;margin:0;page-break-after:always}.erep:last-child{page-break-after:auto}
+ thead{display:table-header-group}tr{page-break-inside:avoid}
+ img.th{filter:grayscale(1);width:22px;height:28px}.erep td,.erep th{padding:1px 4px;font-size:10px}.erep .sumg{margin:4px 0}.erep .sumg div{padding:2px 6px}.erep .sig{margin-top:14px}.sumg div{border-color:#888;color:#000}.sumg b{color:#000}.erep h2,.erep .sub{color:#000}
  body{background:#fff;color:#000;font-size:11px}.top,.tabs,.noprint,.foot,.row,.msg,.sync{display:none!important}
  .wrap{max-width:none;padding:0}.card{box-shadow:none;border:0;padding:0}.tw{max-height:none;overflow:visible}
  th{background:#eee!important;color:#000;position:static}td,th{border-color:#888;padding:3px 5px}
@@ -334,7 +343,7 @@ function homeInit(){
 
 /* ---------------- admin ---------------- */
 let unlocked=false,tab='daily';
-const TABS=[['daily','Daily'],['monthly','Monthly'],['events','Punches'],['staff','Staff'],['branches','Branches'],['salary','Salary'],['settings','Settings']];
+const TABS=[['daily','Daily'],['monthly','Monthly'],['events','Punches'],['staff','Staff'],['branches','Branches'],['report','Employee report'],['salary','Salary'],['settings','Settings']];
 function modal(html,onMount){const h=$('#modalHost');h.innerHTML='<div class="modal"><div class="box">'+html+'</div></div>';h.querySelector('.modal').onclick=e=>{if(e.target.classList.contains('modal'))h.innerHTML='';};if(onMount)onMount(h);return h;}
 const closeModal=()=>{$('#modalHost').innerHTML='';};
 async function adminEntry(){
@@ -353,7 +362,7 @@ function showAdmin(){
   $('#bAdmin').textContent='Close admin';$('#ttl').textContent='Attendance - Admin';
   $('#tabs').innerHTML=TABS.map(t=>'<button data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('');
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;showAdmin();}};
-  show('vAdmin');({daily:tDaily,monthly:tMonthly,events:tEvents,staff:tStaff,branches:tBranches,salary:tSalary,settings:tSettings})[tab]();}
+  show('vAdmin');({daily:tDaily,monthly:tMonthly,events:tEvents,staff:tStaff,branches:tBranches,report:tReport,salary:tSalary,settings:tSettings})[tab]();}
 function closeAdmin(){unlocked=false;$('#bAdmin').textContent='Admin';$('#ttl').textContent='Staff Attendance';show('vHome');}
 const branchSel=(id,all)=>'<select id="'+id+'">'+(all?'<option value="">All branches</option>':'')+(CFG.branches||[]).map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join('')+'</select>';
 const staffOf=br=>(CFG.staff||[]).filter(s=>s.active!==false&&(!br||(s.branches||[]).includes(br)));
@@ -443,7 +452,10 @@ function tStaff(){
      '<label style="font-size:14px;color:#1c2b3a;display:block;margin-bottom:6px"><input type="checkbox" id="fmg" '+(s.mgr?'checked':'')+'> Manager: can mark attendance for the staff of the branches ticked above</label>'+
      '<label style="font-size:14px;color:#1c2b3a"><input type="checkbox" id="fa" '+(s.anywhere?'checked':'')+'> Can punch from any place (skip location check)</label>'+
      '<label style="font-size:14px;color:#1c2b3a;margin-top:6px"><input type="checkbox" id="fx" '+(s.active===false?'':'checked')+'> Active</label><div id="fm"></div>'+
-     '<div style="margin-top:10px"><button class="btn" id="fok">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
+     '<div style="margin-top:10px"><button class="btn" id="fok">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button>'+(id?' <button class="btn red" id="fdel" style="float:right">Delete employee</button>':'')+'</div>',h=>{
+      const dl=h.querySelector('#fdel');if(dl)dl.onclick=()=>{
+        modal('<h3 style="margin-top:0;color:#8c2a20">Delete '+esc(s.name)+'?</h3><div class="msg err">This person will be removed from the staff list, daily/monthly reports and salary. Past punches stay saved in the data repository, but you will not be able to print this person\'s reports any more.</div><div class="msg info">Tip: if the person has only left the job, untick <b>Active</b> instead. History and reports stay available.</div><div style="margin-top:10px"><button class="btn red" id="fdy">Yes, delete permanently</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">No, keep</button></div>',h2=>{
+          h2.querySelector('#fdy').onclick=()=>{CFG.staff=CFG.staff.filter(z=>z.id!==id);cfgSaved();closeModal();draw();};});};
       h.querySelector('#fok').onclick=async()=>{
         const nm=h.querySelector('#fn').value.trim(),pn=h.querySelector('#fp').value.trim(),brs=[...h.querySelectorAll('.fb:checked')].map(x=>x.value),m=h.querySelector('#fm');
         if(!nm){m.innerHTML='<div class="msg err">Enter a name.</div>';return;}
@@ -471,6 +483,42 @@ function tBranches(){
         const o=Object.assign(x,{name:nm,lat:la,lng:lo,radius:+h.querySelector('#br').value||150});if(!id){o.id='b'+uid();CFG.branches.push(o);}
         cfgSaved();closeModal();draw();};});}
   draw();}
+function tReport(){
+  const b=$('#adminBody'),nowM=ymd(Date.now()).slice(0,7);
+  b.innerHTML='<div class="card"><div class="row noprint"><div><label>Month</label><input type="month" id="rm" value="'+nowM+'"></div><div><label>Branch</label>'+branchSel('rbr',true)+'</div><label style="font-size:14px;color:#1c2b3a;margin-bottom:10px"><input type="checkbox" id="rph" checked> Include photos</label></div>'+
+   '<div class="noprint"><label>Choose employees (tick one or many)</label><div id="rsl" style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px"></div>'+
+   '<button class="btn sec sm" id="rall">Select all</button> <button class="btn sec sm" id="rnone">Clear</button> <button class="btn" id="rgo">Show report</button> <button class="btn sec" id="rpr" disabled>Print / PDF</button> <span id="rst" style="font-size:13px;color:#5b6b7c;margin-left:6px"></span></div></div><div id="rout"></div>';
+  const list=()=>{const br=$('#rbr').value;return(CFG.staff||[]).filter(s=>!br||(s.branches||[]).includes(br)).sort((a,c)=>a.name.localeCompare(c.name));};
+  const drawList=()=>{$('#rsl').innerHTML=list().map(s=>'<label style="font-size:14px;color:#1c2b3a;margin:0"><input type="checkbox" class="rs" value="'+s.id+'"> '+esc(s.name)+(s.active===false?' <span class="pill">inactive</span>':'')+'</label>').join('')||'<i>No staff.</i>';};
+  drawList();$('#rbr').onchange=drawList;
+  $('#rall').onclick=()=>document.querySelectorAll('.rs').forEach(x=>x.checked=true);
+  $('#rnone').onclick=()=>document.querySelectorAll('.rs').forEach(x=>x.checked=false);
+  $('#rpr').onclick=()=>{const st=document.createElement('style');st.textContent='@page{size:A4 portrait;margin:8mm}';document.head.appendChild(st);window.addEventListener('afterprint',()=>st.remove(),{once:true});window.print();};
+  $('#rgo').onclick=async()=>{
+    const m=$('#rm').value,ids=[...document.querySelectorAll('.rs:checked')].map(x=>x.value),ph=$('#rph').checked;
+    if(!m){return;}if(!ids.length){$('#rst').textContent='Tick at least one employee.';return;}
+    const evs=clean(),[Y,M]=m.split('-').map(Number),nd=new Date(Y,M,0).getDate(),today=ymd(Date.now()),days=Array.from({length:nd},(_,i)=>m+'-'+pad(i+1)),ml=new Date(Y,M-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    const need=[];
+    const by=e=>e?(e.mn?esc(e.mn):(e.man?'Manual':'Self')):'';
+    const cell=e=>e?fmtT(e.t)+(ph&&e.ph?'<br><img class="th" data-ph="'+e.id+'" data-pid="'+e.id+'" alt="">':''):'-';
+    $('#rout').innerHTML=ids.map(id=>{
+      const s=CFG.staff.find(z=>z.id===id);if(!s)return'';
+      const rec=recordsFor(s.id,evs),sl=calcSalary(s,m,evs),c=sl.c;
+      const rows=days.map(d=>{const r=dayStatus(s,d,rec[d],today),dw=DN[new Date(d+'T00:00').getDay()].slice(0,3);
+        if(ph){[r.iE,r.oE].forEach(e=>{if(e&&e.ph)need.push(e.id);});}
+        return'<tr><td>'+d.slice(8)+'-'+d.slice(5,7)+'</td><td>'+dw+'</td><td class="st-'+(r.st==='W'?'P':r.st)+'">'+(STL[r.st]||'')+'</td><td>'+cell(r.iE)+'</td><td>'+cell(r.oE)+'</td><td class="n">'+hm(r.worked)+'</td><td class="n">'+hm(r.late)+'</td><td class="n">'+hm(r.early)+'</td><td class="n">'+hm(r.ot)+'</td><td>'+by(r.iE)+(r.oE&&by(r.oE)!==by(r.iE)?' / '+by(r.oE):'')+'</td></tr>';}).join('');
+      const tw=days.reduce((a,d)=>a+((rec[d]||{}).worked||0),0);
+      return'<div class="erep"><h2>'+esc(s.name)+'</h2><div class="sub">Attendance and salary report - <b>'+ml+'</b> &middot; Branch: '+esc((s.branches||[]).map(branchName).join(', '))+' &middot; Shift '+s.start+' - '+s.end+(s.active===false?' &middot; (inactive)':'')+'</div>'+
+       '<div class="sumg"><div>Present<b>'+c.pr+'</b></div><div>Absent<b>'+c.ab+'</b></div><div>Late days<b>'+c.late+'</b></div><div>Late total<b>'+hm(c.lateMin)+'</b></div><div>Early leave<b>'+hm(c.earlyMin)+'</b></div><div>Overtime<b>'+hm(c.otMin)+'</b></div><div>Weekly off<b>'+c.off+'</b></div><div>Missing punch<b>'+c.mi+'</b></div><div>Worked<b>'+hm(tw)+'</b></div></div>'+
+       '<div class="sumg"><div>Monthly salary<b>'+(sl.sal?money(sl.sal):'not set')+'</b></div><div>Absent cut<b>-'+money(sl.dAb)+'</b></div><div>Late/early cut<b>-'+money(sl.dLate+sl.dEarly)+'</b></div><div>Overtime pay<b>+'+money(sl.pOt)+'</b></div><div>Bonus<b>+'+money(+sl.a.add||0)+'</b></div><div>Deduction / advance<b>-'+money(+sl.a.ded||0)+'</b></div><div>Net salary<b>'+money(sl.net)+'</b></div></div>'+(sl.a.note?'<div style="font-size:12px;margin-bottom:6px">Note: '+esc(sl.a.note)+'</div>':'')+
+       '<div class="tw"><table><thead><tr><th>Date</th><th>Day</th><th>Status</th><th>Check in</th><th>Check out</th><th class="n">Worked</th><th class="n">Late</th><th class="n">Early</th><th class="n">OT</th><th>Marked by</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+       '<div class="sig"><span>Employee signature</span><span>Manager signature</span></div></div>';}).join('');
+    const uniq=[...new Set(need)];let done=0;$('#rpr').disabled=true;
+    const upd=()=>{$('#rst').textContent=uniq.length?(done<uniq.length?'Loading photos '+done+' / '+uniq.length+'...':'Photos loaded ('+uniq.length+').'):'';if(done>=uniq.length)$('#rpr').disabled=false;};
+    upd();
+    let i=0;const work=async()=>{while(i<uniq.length){const id=uniq[i++],e=EVT.find(x=>x.id===id);let u=null;try{u=e?await photoUrl(e):null;}catch(x){}
+      document.querySelectorAll('img[data-pid="'+id+'"]').forEach(im=>{if(u)im.src=u;else{im.replaceWith(document.createTextNode('(no photo)'));}});done++;upd();}};
+    await Promise.all([work(),work(),work(),work()]);upd();};}
 const SALDEF={ab:1,ln:3,lh:0,eh:0,ot:1,mp:'paid',db:'cal'};
 function salRule(k){const r=(CFG.set&&CFG.set.sal)||{};return r[k]!=null?r[k]:SALDEF[k];}
 const money=n=>Math.round(n).toLocaleString('en-US');
@@ -543,7 +591,7 @@ function tSettings(){
   $('#lnkSetup').onclick=()=>{modal('<h3 style="margin-top:0">Sync setup</h3><div class="msg info">'+(hasSync()?'This phone is connected to the office data.':'This phone is not connected yet. Open the setup link sent by the manager.')+'</div><button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Close</button>');};
   if(hasSync())syncAll().then(()=>{if(CFG&&CFG.admin){$('#homeNote').classList.add('hide');}});
   setInterval(()=>{if(hasSync()&&!document.hidden)syncAll().then(()=>{if(unlocked&&!$('#vAdmin').classList.contains('hide')&&['daily','monthly'].includes(tab)&&!document.querySelector('.modal'))showAdmin();});},60000);
-  window.__att={get CFG(){return CFG;},get EVT(){return EVT;},syncAll,recordsFor,dayStatus,clean};
+  window.__att={get CFG(){return CFG;},get EVT(){return EVT;},syncAll,recordsFor,dayStatus,clean,idbPut};
 })();
 })();
 </script></body></html>
