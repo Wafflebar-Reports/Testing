@@ -68,7 +68,7 @@ img.th{width:34px;height:44px;object-fit:cover;border-radius:4px;vertical-align:
  @page{size:A4 landscape;margin:10mm}
 }
 </style></head><body>
-<div class="top"><h1 id="ttl">Staff Attendance</h1><span class="sync" id="syncSt" style="color:#cfe"></span><button id="bAdmin">Admin</button></div>
+<div class="top"><h1 id="ttl">Staff Attendance</h1><span class="sync" id="syncSt" style="color:#cfe"></span><button id="bAdmin">Admin</button><button id="bAcc">Accounts</button></div>
 
 <!-- STAFF SIDE -->
 <div id="vHome" class="wrap">
@@ -366,10 +366,13 @@ function homeInit(){
 
 /* ---------------- admin ---------------- */
 let unlocked=false,tab='daily';
-const TABS=[['daily','Daily'],['monthly','Monthly'],['events','Punches'],['staff','Staff'],['branches','Branches'],['report','Employee report'],['salary','Salary'],['settings','Settings']];
+const TABS=[['daily','Daily'],['monthly','Monthly'],['events','Punches'],['staff','Staff'],['branches','Branches'],['settings','Settings']];
+const ACCTABS=[['salary','Salary'],['report','Employee report'],['ssetup','Salary setup']];
+let unlockedAcc=false,amode='admin';
 function modal(html,onMount){const h=$('#modalHost');h.innerHTML='<div class="modal"><div class="box">'+html+'</div></div>';h.querySelector('.modal').onclick=e=>{if(e.target.classList.contains('modal'))h.innerHTML='';};if(onMount)onMount(h);return h;}
 const closeModal=()=>{$('#modalHost').innerHTML='';};
 async function adminEntry(){
+  amode='admin';tab='daily';
   if(unlocked){showAdmin();return;}
   if(!CFG||!CFG.admin){
     modal('<h3 style="margin-top:0">First-time setup</h3><label>Create the admin password</label><input type="password" id="p1" style="width:100%"><label style="margin-top:8px">Repeat password</label><input type="password" id="p2" style="width:100%"><div id="pm"></div><div style="margin-top:10px"><button class="btn" id="pOk">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
@@ -381,12 +384,30 @@ async function adminEntry(){
   modal('<h3 style="margin-top:0">Admin password</h3><input type="password" id="pw" style="width:100%"><div id="pm"></div><div style="margin-top:10px"><button class="btn" id="pOk">Open</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
     const go=async()=>{if(await sha(CFG.admin.salt+'#adm#'+h.querySelector('#pw').value)===CFG.admin.hash){unlocked=true;closeModal();showAdmin();}else h.querySelector('#pm').innerHTML='<div class="msg err">Wrong password.</div>';};
     h.querySelector('#pOk').onclick=go;h.querySelector('#pw').onkeydown=e=>{if(e.key==='Enter')go();};h.querySelector('#pw').focus();});}
+async function accEntry(){
+  if(!CFG||!CFG.admin){modal('<h3 style="margin-top:0">Accounts</h3><div class="msg info">The admin has to be set up first (Admin button).</div><button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Close</button>');return;}
+  const open=()=>{amode='acc';tab='salary';unlockedAcc=true;closeModal();showAdmin();};
+  if(unlockedAcc){amode='acc';showAdmin();return;}
+  if(!CFG.acc){
+    modal('<h3 style="margin-top:0">Accounts - first-time setup</h3><label>Admin password (to confirm)</label><input type="password" id="pa" style="width:100%"><label style="margin-top:8px">Create the accounts password</label><input type="password" id="p1" style="width:100%"><label style="margin-top:8px">Repeat password</label><input type="password" id="p2" style="width:100%"><div id="pm"></div><div style="margin-top:10px"><button class="btn" id="pOk">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
+      h.querySelector('#pOk').onclick=async()=>{const a=h.querySelector('#pa').value,p=h.querySelector('#p1').value,q=h.querySelector('#p2').value,m=h.querySelector('#pm');
+        if(await sha(CFG.admin.salt+'#adm#'+a)!==CFG.admin.hash){m.innerHTML='<div class="msg err">Admin password is wrong.</div>';return;}
+        if(p.length<4){m.innerHTML='<div class="msg err">Use at least 4 characters.</div>';return;}
+        if(p!==q){m.innerHTML='<div class="msg err">Passwords do not match.</div>';return;}
+        const salt=uid();CFG.acc={salt,hash:await sha(salt+'#acc#'+p)};cfgSaved();open();};});
+    return;}
+  modal('<h3 style="margin-top:0">Accounts password</h3><input type="password" id="pw" style="width:100%"><div id="pm"></div><div style="margin-top:10px"><button class="btn" id="pOk">Open</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
+    const go=async()=>{const v=h.querySelector('#pw').value;if(await sha(CFG.acc.salt+'#acc#'+v)===CFG.acc.hash||await sha(CFG.admin.salt+'#adm#'+v)===CFG.admin.hash)open();else h.querySelector('#pm').innerHTML='<div class="msg err">Wrong password.</div>';};
+    h.querySelector('#pOk').onclick=go;h.querySelector('#pw').onkeydown=e=>{if(e.key==='Enter')go();};h.querySelector('#pw').focus();});}
 function showAdmin(){
-  $('#bAdmin').textContent='Close admin';$('#ttl').textContent='Attendance - Admin';
-  $('#tabs').innerHTML=TABS.map(t=>'<button data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('');
+  const TL=amode==='acc'?ACCTABS:TABS;
+  if(!TL.some(t=>t[0]===tab))tab=TL[0][0];
+  $('#bAdmin').textContent='Close admin';$('#ttl').textContent=amode==='acc'?'Attendance - Accounts':'Attendance - Admin';
+  $('#bAdmin').classList.toggle('hide',amode==='acc');$('#bAcc').classList.toggle('hide',amode!=='acc');$('#bAcc').textContent='Close accounts';
+  $('#tabs').innerHTML=TL.map(t=>'<button data-t="'+t[0]+'" class="'+(tab===t[0]?'on':'')+'">'+t[1]+'</button>').join('');
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;showAdmin();}};
-  show('vAdmin');({daily:tDaily,monthly:tMonthly,events:tEvents,staff:tStaff,branches:tBranches,report:tReport,salary:tSalary,settings:tSettings})[tab]();}
-function closeAdmin(){unlocked=false;$('#bAdmin').textContent='Admin';$('#ttl').textContent='Staff Attendance';show('vHome');}
+  show('vAdmin');({daily:tDaily,monthly:tMonthly,events:tEvents,staff:tStaff,branches:tBranches,report:tReport,salary:tSalary,ssetup:tSalSetup,settings:tSettings})[tab]();}
+function closeAdmin(){unlocked=false;unlockedAcc=false;amode='admin';tab='daily';$('#bAdmin').classList.remove('hide');$('#bAcc').classList.remove('hide');$('#bAcc').textContent='Accounts';$('#bAdmin').textContent='Admin';$('#ttl').textContent='Staff Attendance';show('vHome');}
 const branchSel=(id,all)=>'<select id="'+id+'">'+(all?'<option value="">All branches</option>':'')+(CFG.branches||[]).map(b=>'<option value="'+b.id+'">'+esc(b.name)+'</option>').join('')+'</select>';
 const staffOf=br=>(CFG.staff||[]).filter(s=>s.active!==false&&(!br||(s.branches||[]).includes(br)));
 const mark=(r)=>'<span class="st-'+r.st+'">'+(STL[r.st]||'')+'</span>';
@@ -471,7 +492,6 @@ function tStaff(){
      '<label>Works at (tick the branches)</label><div style="margin-bottom:8px">'+(CFG.branches||[]).map(x=>'<label style="display:inline-block;margin-right:12px;font-size:14px;color:#1c2b3a"><input type="checkbox" class="fb" value="'+x.id+'" '+((s.branches||[]).includes(x.id)?'checked':'')+'> '+esc(x.name)+'</label>').join('')+'</div>'+
      '<div class="row"><div><label>Shift start</label><input type="time" id="fs" value="'+s.start+'"></div><div><label>Shift end</label><input type="time" id="fe" value="'+s.end+'"></div><div><label>Grace (min)</label><input type="number" id="fg" value="'+(s.grace||0)+'" style="width:80px"></div></div>'+
      '<div class="row"><div><label>Weekly off</label><select id="fo"><option value="">None</option>'+DN.map((n,i)=>'<option value="'+i+'" '+(String(s.off)===String(i)?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div><label>Counts from (first working day)</label><input type="date" id="fsn" value="'+(s.since||ymd(Date.now()))+'"></div></div>'+
-     '<div class="row"><div><label>Monthly salary (Rs)</label><input type="number" id="fsal" min="0" value="'+(s.salary||'')+'" style="width:150px"></div></div>'+
      '<label style="font-size:14px;color:#1c2b3a;display:block;margin-bottom:6px"><input type="checkbox" id="fph" '+(s.nophoto?'':'checked')+'> Photo required at check in and check out (untick if this person does not need a photo)</label>'+
      '<label style="font-size:14px;color:#1c2b3a;display:block;margin-bottom:6px"><input type="checkbox" id="fmg" '+(s.mgr?'checked':'')+'> Manager: can mark attendance for the staff of the branches ticked above</label>'+
      '<label style="font-size:14px;color:#1c2b3a"><input type="checkbox" id="fa" '+(s.anywhere?'checked':'')+'> Can punch from any place (skip location check)</label>'+
@@ -486,7 +506,7 @@ function tStaff(){
         if((!id||pn)&&!/^\d{4}$/.test(pn)){m.innerHTML='<div class="msg err">PIN must be exactly 4 digits.</div>';return;}
         if(!brs.length){m.innerHTML='<div class="msg err">Tick at least one branch.</div>';return;}
         let hash=s.pin;if(pn){hash=await sha(CFG.admin.salt+pn);if(CFG.staff.some(z=>z.pin===hash&&z.id!==id)){m.innerHTML='<div class="msg err">This PIN is already used by another staff member.</div>';return;}}
-        const o=Object.assign(s,{name:nm,pin:hash,branches:brs,start:h.querySelector('#fs').value,end:h.querySelector('#fe').value,grace:+h.querySelector('#fg').value||0,off:h.querySelector('#fo').value,since:h.querySelector('#fsn').value,anywhere:h.querySelector('#fa').checked,mgr:h.querySelector('#fmg').checked,nophoto:!h.querySelector('#fph').checked,salary:+h.querySelector('#fsal').value||0,active:h.querySelector('#fx').checked});
+        const o=Object.assign(s,{name:nm,pin:hash,branches:brs,start:h.querySelector('#fs').value,end:h.querySelector('#fe').value,grace:+h.querySelector('#fg').value||0,off:h.querySelector('#fo').value,since:h.querySelector('#fsn').value,anywhere:h.querySelector('#fa').checked,mgr:h.querySelector('#fmg').checked,nophoto:!h.querySelector('#fph').checked,active:h.querySelector('#fx').checked});
         if(!id){o.id='s'+uid();CFG.staff.push(o);}
         cfgSaved();closeModal();draw();};});}
   draw();}
@@ -499,12 +519,12 @@ function tBranches(){
   function edit(id){
     const x=id?CFG.branches.find(z=>z.id===id):{name:'',lat:'',lng:'',radius:150};
     modal('<h3 style="margin-top:0">'+(id?'Edit branch':'Add branch')+'</h3><label>Branch name</label><input id="bn" value="'+esc(x.name)+'" style="width:100%"><div class="msg info" style="margin-top:10px">Stand inside the branch with this phone and tap the button to save the branch location.</div><button class="btn sec" id="bg">Use my current location</button><div id="bgm" style="margin-top:6px"></div>'+
-     '<div class="row" style="margin-top:8px"><div><label>Latitude</label><input id="bla" value="'+x.lat+'" style="width:140px"></div><div><label>Longitude</label><input id="blo" value="'+x.lng+'" style="width:140px"></div><div><label>Allowed distance (m)</label><input id="br" type="number" value="'+(x.radius||150)+'" style="width:110px"></div></div><div id="bm"></div>'+
+     '<div class="row" style="margin-top:8px"><div><label>Latitude</label><input id="bla" value="'+x.lat+'" style="width:140px"></div><div><label>Longitude</label><input id="blo" value="'+x.lng+'" style="width:140px"></div><div><label>Allowed distance (meters)</label><input id="br" type="number" min="1" step="1" value="'+(x.radius||150)+'" style="width:110px"></div></div><div style="font-size:12.5px;color:#5b6b7c;margin-top:4px">Type any number, e.g. 5 or 15. Staff can punch only within this distance of the branch point. Very small values (under 15 m) may fail because phone GPS is often off by 10-20 m.</div><div id="bm"></div>'+
      '<div style="margin-top:10px"><button class="btn" id="bok">Save</button> <button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Cancel</button></div>',h=>{
       h.querySelector('#bg').onclick=async()=>{h.querySelector('#bgm').textContent='Getting location...';const l=await getLoc();if(l.err){h.querySelector('#bgm').innerHTML='<div class="msg err">'+esc(l.err)+'</div>';return;}h.querySelector('#bla').value=l.lat.toFixed(6);h.querySelector('#blo').value=l.lng.toFixed(6);h.querySelector('#bgm').innerHTML='<div class="msg ok">Location set (accuracy '+l.acc+' m).</div>';};
       h.querySelector('#bok').onclick=()=>{const nm=h.querySelector('#bn').value.trim(),la=parseFloat(h.querySelector('#bla').value),lo=parseFloat(h.querySelector('#blo').value);
         if(!nm||isNaN(la)||isNaN(lo)){h.querySelector('#bm').innerHTML='<div class="msg err">Enter the name and the location.</div>';return;}
-        const o=Object.assign(x,{name:nm,lat:la,lng:lo,radius:+h.querySelector('#br').value||150});if(!id){o.id='b'+uid();CFG.branches.push(o);}
+        const o=Object.assign(x,{name:nm,lat:la,lng:lo,radius:Math.max(1,+h.querySelector('#br').value||150)});if(!id){o.id='b'+uid();CFG.branches.push(o);}
         cfgSaved();closeModal();draw();};});}
   draw();}
 function tReport(){
@@ -599,9 +619,13 @@ function tSalary(){
         h.querySelector('#odone').onclick=()=>{closeModal();draw();};});};
     open();};
   draw();}
-function tSettings(){
+function tSalSetup(){
   const b=$('#adminBody');
-  b.innerHTML='<div class="card"><h3 style="margin-top:0">Rules</h3><div class="row"><div><label>Location link turns red when a punch is more than this many meters from the branch point</label><input type="number" id="slr" min="0" value="'+(((CFG.set||{}).locRed!==undefined)?CFG.set.locRed:10)+'" style="width:100px"></div><div><label>Overtime starts when staying this many minutes after shift end (all time from shift end is then paid)</label><input type="number" id="so" value="'+otEff()+'" style="width:100px"></div><div><label>Photo when a manager marks someone</label><select id="smp"><option value="req">Required</option><option value="off" '+(((CFG.set||{}).mgrPhoto==='off')?'selected':'')+'>Not required</option></select></div><button class="btn" id="sor">Save</button></div><div id="som"></div></div>'+
+  const rows=(CFG.staff||[]).slice().sort((a,c)=>a.name.localeCompare(c.name));
+  b.innerHTML='<div class="card"><h3 style="margin-top:0">Monthly salary of each employee (Rs)</h3><div class="tw"><table><tr><th>Name</th><th>Branches</th><th>Status</th><th class="n">Monthly salary</th></tr>'+
+   (rows.length?rows.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc((s.branches||[]).map(branchName).join(', '))+'</td><td>'+(s.active===false?'Inactive':'Active')+'</td><td class="n"><input type="number" min="0" data-sal="'+s.id+'" value="'+(s.salary||'')+'" style="width:130px;text-align:right"></td></tr>').join(''):'<tr><td colspan="4">No staff yet.</td></tr>')+
+   '</table></div><div style="margin-top:10px"><button class="btn" id="sal-save">Save salaries</button></div><div id="sal-msg"></div></div>'+
+   '<div class="card"><h3 style="margin-top:0">Overtime and location</h3><div class="row"><div><label>Overtime starts when staying this many minutes after shift end (all time from shift end is then paid)</label><input type="number" id="so" value="'+otEff()+'" style="width:100px"></div><div><label>Location link turns red when a punch is more than this many meters from the branch point</label><input type="number" id="slr" min="0" value="'+(((CFG.set||{}).locRed!==undefined)?CFG.set.locRed:10)+'" style="width:100px"></div><button class="btn" id="sor">Save</button></div><div id="som"></div></div>'+
   '<div class="card"><h3 style="margin-top:0">Salary rules</h3><div class="row">'+
   '<div><label>Absent day deduction (days of pay)</label><input type="number" step="0.5" id="rab" value="'+salRule('ab')+'" style="width:110px"></div>'+
   '<div><label>Extra: every N late days = 1 day cut (0 = off)</label><input type="number" id="rln" value="'+salRule('ln')+'" style="width:110px"></div>'+
@@ -613,13 +637,20 @@ function tSettings(){
   '<div><label>Late: free minutes per month (above this, ALL late minutes are cut)</label><input type="number" id="rla" value="'+salRule('la')+'" style="width:110px"></div>'+
   '<div><label>Missing punch counts as</label><select id="rmp"><option value="paid" '+(salRule('mp')==='paid'?'selected':'')+'>Paid (full day)</option><option value="absent" '+(salRule('mp')==='absent'?'selected':'')+'>Absent</option></select></div>'+
   '<div><label>Day rate = salary divided by</label><select id="rdb"><option value="cal" '+(salRule('db')==='cal'?'selected':'')+'>Days in the month</option><option value="30" '+(salRule('db')==='30'?'selected':'')+'>Fixed 30 days</option></select></div>'+
-  '<button class="btn" id="rsv">Save rules</button></div><div id="rsm"></div></div>'+
+  '<button class="btn" id="rsv">Save rules</button></div><div id="rsm"></div></div>';
+  b.insertAdjacentHTML('beforeend','<div class="card"><h3 style="margin-top:0">Accounts password</h3><div class="row"><div><label>New password</label><input type="password" id="anp"></div><button class="btn" id="anb">Change</button></div><div id="anm"></div></div>');
+  $('#sal-save').onclick=()=>{document.querySelectorAll('[data-sal]').forEach(i=>{const st=CFG.staff.find(z=>z.id===i.dataset.sal);if(st)st.salary=+i.value||0;});cfgSaved();$('#sal-msg').innerHTML='<div class="msg ok">Saved.</div>';};
+  $('#sor').onclick=()=>{CFG.set=CFG.set||{};CFG.set.locRed=Math.max(0,+$('#slr').value||0);CFG.set.ot=+$('#so').value||60;CFG.set.otv=2;cfgSaved();$('#som').innerHTML='<div class="msg ok">Saved.</div>';};
+  $('#rsv').onclick=()=>{CFG.set=CFG.set||{};CFG.set.sal={v:2,od:+$('#rod').value||0,ea:+$('#rea').value||0,la:+$('#rla').value||0,ab:+$('#rab').value||0,ln:+$('#rln').value||0,lh:+$('#rlh').value||0,eh:+$('#reh').value||0,ot:+$('#rot').value||0,mp:$('#rmp').value,db:$('#rdb').value};cfgSaved();$('#rsm').innerHTML='<div class="msg ok">Saved.</div>';};
+  $('#anb').onclick=async()=>{const p=$('#anp').value;if(p.length<4){$('#anm').innerHTML='<div class="msg err">Use at least 4 characters.</div>';return;}CFG.acc={salt:(CFG.acc&&CFG.acc.salt)||uid()};CFG.acc.hash=await sha(CFG.acc.salt+'#acc#'+p);cfgSaved();$('#anm').innerHTML='<div class="msg ok">Accounts password changed on all devices.</div>';};}
+function tSettings(){
+  const b=$('#adminBody');
+  b.innerHTML='<div class="card"><h3 style="margin-top:0">Rules</h3><div class="row"><div><label>Photo when a manager marks someone</label><select id="smp"><option value="req">Required</option><option value="off" '+(((CFG.set||{}).mgrPhoto==='off')?'selected':'')+'>Not required</option></select></div><button class="btn" id="sor">Save</button></div><div id="som"></div></div>'+
   '<div class="card"><h3 style="margin-top:0">Admin password</h3><div class="row"><div><label>New password</label><input type="password" id="np"></div><button class="btn" id="npb">Change</button></div><div id="npm"></div></div>'+
   '<div class="card"><h3 style="margin-top:0">Sync</h3><div class="msg info">Data is kept in a private GitHub repository so every phone and the office see the same records.</div><div class="row"><div><label>Data repository (owner/name)</label><input id="sr" value="'+esc(REPO())+'" style="width:260px"></div><div><label>Access token</label><input id="sk" type="password" value="'+esc(K())+'" style="width:260px"></div><button class="btn" id="ss">Save and sync</button></div><div id="sm"></div>'+
   '<div class="row"><button class="btn sec" id="sl">Copy staff setup link</button><button class="btn sec" id="sn">Sync now</button></div><div class="sync" style="color:#5b6b7c">Send the setup link to each staff phone once. It stores the token on that phone; nothing else is needed.</div></div>'+
   '<div class="card"><h3 style="margin-top:0">Backup</h3><button class="btn sec" id="bk">Download backup (JSON)</button></div>';
-  $('#sor').onclick=()=>{CFG.set=CFG.set||{};CFG.set.locRed=Math.max(0,+$('#slr').value||0);CFG.set.ot=+$('#so').value||60;CFG.set.otv=2;CFG.set.mgrPhoto=$('#smp').value;cfgSaved();$('#som').innerHTML='<div class="msg ok">Saved.</div>';};
-  $('#rsv').onclick=()=>{CFG.set=CFG.set||{};CFG.set.sal={v:2,od:+$('#rod').value||0,ea:+$('#rea').value||0,la:+$('#rla').value||0,ab:+$('#rab').value||0,ln:+$('#rln').value||0,lh:+$('#rlh').value||0,eh:+$('#reh').value||0,ot:+$('#rot').value||0,mp:$('#rmp').value,db:$('#rdb').value};cfgSaved();$('#rsm').innerHTML='<div class="msg ok">Saved.</div>';};
+  $('#sor').onclick=()=>{CFG.set=CFG.set||{};CFG.set.mgrPhoto=$('#smp').value;cfgSaved();$('#som').innerHTML='<div class="msg ok">Saved.</div>';};
   $('#npb').onclick=async()=>{const p=$('#np').value;if(p.length<4){$('#npm').innerHTML='<div class="msg err">Use at least 4 characters.</div>';return;}CFG.admin.hash=await sha(CFG.admin.salt+'#adm#'+p);cfgSaved();$('#npm').innerHTML='<div class="msg ok">Password changed on all devices.</div>';};
   $('#ss').onclick=async()=>{ls.set('att.r',$('#sr').value.trim());ls.set('att.k',$('#sk').value.replace(/\s+/g,''));$('#sm').innerHTML='<div class="msg info">Syncing...</div>';const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Connected and synced.</div>':'<div class="msg err">Could not sync. '+esc(explain())+'</div>';};
   $('#sn').onclick=async()=>{const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Synced.</div>':'<div class="msg err">'+esc(explain())+'</div>';};
@@ -633,6 +664,7 @@ function tSettings(){
   EVT=await idbAll('events');
   homeInit();
   $('#bAdmin').onclick=()=>{if(!$('#vAdmin').classList.contains('hide'))closeAdmin();else adminEntry();};
+  $('#bAcc').onclick=()=>{if(!$('#vAdmin').classList.contains('hide'))closeAdmin();else accEntry();};
   $('#lnkSetup').onclick=()=>{modal('<h3 style="margin-top:0">Sync setup</h3><div class="msg info">'+(hasSync()?'This phone is connected to the office data.':'This phone is not connected yet. Open the setup link sent by the manager.')+'</div><button class="btn sec" onclick="document.getElementById(\'modalHost\').innerHTML=\'\'">Close</button>');};
   if(hasSync())syncAll().then(()=>{if(CFG&&CFG.admin){$('#homeNote').classList.add('hide');}});
   setInterval(()=>{if(hasSync()&&!document.hidden)syncAll().then(()=>{if(unlocked&&!$('#vAdmin').classList.contains('hide')&&['daily','monthly'].includes(tab)&&!document.querySelector('.modal'))showAdmin();});},60000);
