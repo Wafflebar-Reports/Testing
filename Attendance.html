@@ -321,13 +321,17 @@ function evalLoc(l){
   const rad=+best.b.radius||150;
   if(best.d<=rad)return(byMgr&&!(cur.branches||[]).includes(best.b.id))?{ok:false,msg:cur.name+' is not assigned to '+best.b.name+'.'}:{ok:true,br:best.b.id,dist:Math.round(best.d),msg:'Location OK: '+Math.round(best.d)+' m from '+best.b.name+' (accuracy '+l.acc+' m)'};
   return{ok:false,msg:'You are '+Math.round(best.d)+' m away from '+best.b.name+'. Attendance is allowed only within '+rad+' m.'};}
+const photoNeeded=()=>!(cur&&cur.nophoto)&&!(byMgr&&(CFG.set||{}).mgrPhoto==='off');
 async function startCam(){
   photo=null;loc=null;$('#shot').classList.add('hide');$('#vid').classList.remove('hide');$('#bSnap').classList.remove('hide');$('#confirmRow').classList.add('hide');
   $('#camErr')&&$('#camErr').remove();$('#vid').classList.remove('hide');$('#camTitle').textContent=byMgr?((act==='in'?'Check In':'Check Out')+' - photo of '+cur.name):((act==='in'?'Check In':'Check Out')+' - take a selfie');
   $('#locBox').className='msg info';$('#locBox').textContent='Checking your location...';
   show('vCam');
+  const needP=photoNeeded();$('#bFlip').classList.toggle('hide',!needP);$('#bRetake').classList.toggle('hide',!needP);
+  if(!needP){$('#vid').classList.add('hide');$('#bSnap').classList.add('hide');$('#confirmRow').classList.remove('hide');$('#camTitle').textContent=(act==='in'?'Check In':'Check Out')+(byMgr?' - '+cur.name:'')+' (no photo needed)';}
   getLoc().then(l=>{loc=l;const r=evalLoc(l);loc.res=r;$('#locBox').className='msg '+(r.ok?'ok':'err');$('#locBox').innerHTML=esc(r.msg)+(r.ok?'':' <button class="btn sm sec" id="bLocRetry">Try again</button>');
     const rb=$('#bLocRetry');if(rb)rb.onclick=startCam;});
+  if(!needP)return;
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:640}},audio:false});$('#vid').srcObject=stream;}
   catch(e){stream=null;$('#vid').classList.add('hide');$('#bSnap').classList.add('hide');$('#locBox').insertAdjacentHTML('afterend','<div class="msg err" id="camErr">Camera is blocked or not available. Allow camera for this page, then tap Try again. Photos cannot be uploaded from the gallery.</div>');}}
 async function flipCam(){face=face==='user'?'environment':'user';stopCam();startCam();}
@@ -341,7 +345,7 @@ function snap(){
   stopCam();setShot(c.toDataURL('image/jpeg',0.6));}
 async function saveEvent(){
   if(!loc||!loc.res||!loc.res.ok){$('#locBox').scrollIntoView();return;}
-  const needPh=!(byMgr&&(CFG.set||{}).mgrPhoto==='off');
+  const needPh=photoNeeded();
   if(needPh&&!photo)return;
   const last=lastOf(cur.id);if(last&&Date.now()-last.t<60000){$('#locBox').className='msg err';$('#locBox').textContent='You just punched. Wait a minute.';return;}
   const t=Date.now(),e={id:cur.id+'_'+t+'_'+act+'_'+uid(),sid:cur.id,n:cur.name,ty:act,t,d:ymd(t),br:loc.res.br,lat:+loc.lat.toFixed(6),lng:+loc.lng.toFixed(6),acc:loc.acc,dist:loc.res.dist,ph:needPh?1:0};
@@ -457,7 +461,7 @@ function cfgSaved(){CFG.t=Date.now();DIRTY=true;saveCfg();syncAll();}
 function tStaff(){
   const b=$('#adminBody');
   const draw=()=>{b.innerHTML='<div class="card"><div class="row"><button class="btn" id="sa">+ Add staff</button></div><div class="tw"><table><tr><th>Name</th><th>Branches</th><th>Shift</th><th>Grace</th><th>Weekly off</th><th>Location</th><th>Status</th><th></th></tr>'+
-    ((CFG.staff||[]).length?(CFG.staff||[]).map(s=>'<tr style="'+(s.active===false?'opacity:.5':'')+'"><td>'+esc(s.name)+(s.mgr?' <span class="pill">Manager</span>':'')+'</td><td>'+esc((s.branches||[]).map(branchName).join(', '))+'</td><td>'+s.start+' - '+s.end+'</td><td>'+(s.grace||0)+' min</td><td>'+(s.off===''||s.off==null?'-':DN[s.off])+'</td><td>'+(s.anywhere?'Any place':'At branch')+'</td><td>'+(s.active===false?'Inactive':'Active')+'</td><td><button class="btn sm sec" data-e="'+s.id+'">Edit</button></td></tr>').join(''):'<tr><td colspan="8">No staff yet. Add branches first, then staff.</td></tr>')+'</table></div></div>';
+    ((CFG.staff||[]).length?(CFG.staff||[]).map(s=>'<tr style="'+(s.active===false?'opacity:.5':'')+'"><td>'+esc(s.name)+(s.mgr?' <span class="pill">Manager</span>':'')+(s.nophoto?' <span class="pill">no photo</span>':'')+'</td><td>'+esc((s.branches||[]).map(branchName).join(', '))+'</td><td>'+s.start+' - '+s.end+'</td><td>'+(s.grace||0)+' min</td><td>'+(s.off===''||s.off==null?'-':DN[s.off])+'</td><td>'+(s.anywhere?'Any place':'At branch')+'</td><td>'+(s.active===false?'Inactive':'Active')+'</td><td><button class="btn sm sec" data-e="'+s.id+'">Edit</button></td></tr>').join(''):'<tr><td colspan="8">No staff yet. Add branches first, then staff.</td></tr>')+'</table></div></div>';
     $('#sa').onclick=()=>edit(null);};
   b.onclick=e=>{const x=e.target.closest('[data-e]');if(x)edit(x.dataset.e);};
   function edit(id){
@@ -468,6 +472,7 @@ function tStaff(){
      '<div class="row"><div><label>Shift start</label><input type="time" id="fs" value="'+s.start+'"></div><div><label>Shift end</label><input type="time" id="fe" value="'+s.end+'"></div><div><label>Grace (min)</label><input type="number" id="fg" value="'+(s.grace||0)+'" style="width:80px"></div></div>'+
      '<div class="row"><div><label>Weekly off</label><select id="fo"><option value="">None</option>'+DN.map((n,i)=>'<option value="'+i+'" '+(String(s.off)===String(i)?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div><label>Counts from (first working day)</label><input type="date" id="fsn" value="'+(s.since||ymd(Date.now()))+'"></div></div>'+
      '<div class="row"><div><label>Monthly salary (Rs)</label><input type="number" id="fsal" min="0" value="'+(s.salary||'')+'" style="width:150px"></div></div>'+
+     '<label style="font-size:14px;color:#1c2b3a;display:block;margin-bottom:6px"><input type="checkbox" id="fph" '+(s.nophoto?'':'checked')+'> Photo required at check in and check out (untick if this person does not need a photo)</label>'+
      '<label style="font-size:14px;color:#1c2b3a;display:block;margin-bottom:6px"><input type="checkbox" id="fmg" '+(s.mgr?'checked':'')+'> Manager: can mark attendance for the staff of the branches ticked above</label>'+
      '<label style="font-size:14px;color:#1c2b3a"><input type="checkbox" id="fa" '+(s.anywhere?'checked':'')+'> Can punch from any place (skip location check)</label>'+
      '<label style="font-size:14px;color:#1c2b3a;margin-top:6px"><input type="checkbox" id="fx" '+(s.active===false?'':'checked')+'> Active</label><div id="fm"></div>'+
@@ -481,7 +486,7 @@ function tStaff(){
         if((!id||pn)&&!/^\d{4}$/.test(pn)){m.innerHTML='<div class="msg err">PIN must be exactly 4 digits.</div>';return;}
         if(!brs.length){m.innerHTML='<div class="msg err">Tick at least one branch.</div>';return;}
         let hash=s.pin;if(pn){hash=await sha(CFG.admin.salt+pn);if(CFG.staff.some(z=>z.pin===hash&&z.id!==id)){m.innerHTML='<div class="msg err">This PIN is already used by another staff member.</div>';return;}}
-        const o=Object.assign(s,{name:nm,pin:hash,branches:brs,start:h.querySelector('#fs').value,end:h.querySelector('#fe').value,grace:+h.querySelector('#fg').value||0,off:h.querySelector('#fo').value,since:h.querySelector('#fsn').value,anywhere:h.querySelector('#fa').checked,mgr:h.querySelector('#fmg').checked,salary:+h.querySelector('#fsal').value||0,active:h.querySelector('#fx').checked});
+        const o=Object.assign(s,{name:nm,pin:hash,branches:brs,start:h.querySelector('#fs').value,end:h.querySelector('#fe').value,grace:+h.querySelector('#fg').value||0,off:h.querySelector('#fo').value,since:h.querySelector('#fsn').value,anywhere:h.querySelector('#fa').checked,mgr:h.querySelector('#fmg').checked,nophoto:!h.querySelector('#fph').checked,salary:+h.querySelector('#fsal').value||0,active:h.querySelector('#fx').checked});
         if(!id){o.id='s'+uid();CFG.staff.push(o);}
         cfgSaved();closeModal();draw();};});}
   draw();}
@@ -520,7 +525,10 @@ function tReport(){
     const need=[];
     const by=e=>e?(e.mn?esc(e.mn):(e.man?'Manual':'Self')):'';
     const tg=(a,k,w)=>w>0?(a&&a[k]===1?' \u2713':a&&a[k]===0?' \u2717':(sl.need?' ?':'')):'';
-    const cell=e=>e?fmtT(e.t)+(ph&&e.ph?'<br><img class="th" data-ph="'+e.id+'" data-pid="'+e.id+'" alt="">':''):'-';
+    const thr=+((CFG.set||{}).locRed)>=0&&(CFG.set||{}).locRed!==undefined?+CFG.set.locRed:10;
+    const lk=e=>{if(e.lat==null||e.lng==null)return'';const far=e.dist!=null&&e.dist>thr;
+      return'<br><a href="https://www.google.com/maps?q='+e.lat+','+e.lng+'" target="_blank" rel="noopener" style="font-size:10.5px;'+(far?'color:#c00000;font-weight:700':'color:#2b5b8a')+'">'+(far?'FAR: ':'')+'Map'+(e.dist!=null?' '+e.dist+' m':'')+'</a>';};
+    const cell=e=>e?fmtT(e.t)+lk(e)+(ph&&e.ph?'<br><img class="th" data-ph="'+e.id+'" data-pid="'+e.id+'" alt="">':''):'-';
     $('#rout').innerHTML=ids.map(id=>{
       const s=CFG.staff.find(z=>z.id===id);if(!s)return'';
       const rec=recordsFor(s.id,evs),sl=calcSalary(s,m,evs),c=sl.c;
@@ -532,7 +540,7 @@ function tReport(){
        '<div class="sumg"><div>Present<b>'+c.pr+'</b></div><div>Absent<b>'+c.ab+'</b></div><div>Late days<b>'+c.late+'</b></div><div>Late total<b>'+hm(c.lateMin)+'</b></div><div>Early leave<b>'+hm(c.earlyMin)+'</b></div><div>Overtime<b>'+hm(c.otMin)+'</b></div><div>Weekly off<b>'+c.off+'</b></div><div>Missing punch<b>'+c.mi+'</b></div><div>Worked<b>'+hm(tw)+'</b></div></div>'+
        '<div class="sumg"><div>Monthly salary<b>'+(sl.sal?money(sl.sal):'not set')+'</b></div>'+(sl.pdays<sl.nd?'<div>Payable days (so far)<b>'+sl.pdays+' of '+sl.nd+'</b></div><div>Salary for payable days<b>'+money(sl.base)+'</b></div>':'')+'<div>Absent cut<b>-'+money(sl.dAb)+'</b></div><div>Late/early cut<b>-'+money(sl.dLate+sl.dEarly)+'</b></div><div>Overtime pay<b>+'+money(sl.pOt)+'</b></div><div>Bonus<b>+'+money(+sl.a.add||0)+'</b></div><div>Deduction / advance<b>-'+money(+sl.a.ded||0)+'</b></div><div>Net salary<b>'+money(sl.net)+'</b></div></div>'+(sl.a.note?'<div style="font-size:12px;margin-bottom:6px">Note: '+esc(sl.a.note)+'</div>':'')+
        '<div class="tw"><table><thead><tr><th>Date</th><th>Day</th><th>Status</th><th>Check in</th><th>Check out</th><th class="n">Worked</th><th class="n">Late</th><th class="n">Early</th><th class="n">OT</th><th>Marked by</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-       '<div class="sig"><span>Employee signature</span><span>Manager signature</span></div></div>';}).join('');
+       '<div style="font-size:11px;margin-top:4px">Map links open the punch location in Google Maps. <b style="color:#c00000">FAR</b> (red) = more than '+thr+' m from the branch point.</div><div class="sig"><span>Employee signature</span><span>Manager signature</span></div></div>';}).join('');
     const uniq=[...new Set(need)];let done=0;$('#rpr').disabled=true;
     const upd=()=>{$('#rst').textContent=uniq.length?(done<uniq.length?'Loading photos '+done+' / '+uniq.length+'...':'Photos loaded ('+uniq.length+').'):'';if(done>=uniq.length)$('#rpr').disabled=false;};
     upd();
@@ -593,7 +601,7 @@ function tSalary(){
   draw();}
 function tSettings(){
   const b=$('#adminBody');
-  b.innerHTML='<div class="card"><h3 style="margin-top:0">Rules</h3><div class="row"><div><label>Overtime starts when staying this many minutes after shift end (all time from shift end is then paid)</label><input type="number" id="so" value="'+otEff()+'" style="width:100px"></div><div><label>Photo when a manager marks someone</label><select id="smp"><option value="req">Required</option><option value="off" '+(((CFG.set||{}).mgrPhoto==='off')?'selected':'')+'>Not required</option></select></div><button class="btn" id="sor">Save</button></div><div id="som"></div></div>'+
+  b.innerHTML='<div class="card"><h3 style="margin-top:0">Rules</h3><div class="row"><div><label>Location link turns red when a punch is more than this many meters from the branch point</label><input type="number" id="slr" min="0" value="'+(((CFG.set||{}).locRed!==undefined)?CFG.set.locRed:10)+'" style="width:100px"></div><div><label>Overtime starts when staying this many minutes after shift end (all time from shift end is then paid)</label><input type="number" id="so" value="'+otEff()+'" style="width:100px"></div><div><label>Photo when a manager marks someone</label><select id="smp"><option value="req">Required</option><option value="off" '+(((CFG.set||{}).mgrPhoto==='off')?'selected':'')+'>Not required</option></select></div><button class="btn" id="sor">Save</button></div><div id="som"></div></div>'+
   '<div class="card"><h3 style="margin-top:0">Salary rules</h3><div class="row">'+
   '<div><label>Absent day deduction (days of pay)</label><input type="number" step="0.5" id="rab" value="'+salRule('ab')+'" style="width:110px"></div>'+
   '<div><label>Extra: every N late days = 1 day cut (0 = off)</label><input type="number" id="rln" value="'+salRule('ln')+'" style="width:110px"></div>'+
@@ -610,7 +618,7 @@ function tSettings(){
   '<div class="card"><h3 style="margin-top:0">Sync</h3><div class="msg info">Data is kept in a private GitHub repository so every phone and the office see the same records.</div><div class="row"><div><label>Data repository (owner/name)</label><input id="sr" value="'+esc(REPO())+'" style="width:260px"></div><div><label>Access token</label><input id="sk" type="password" value="'+esc(K())+'" style="width:260px"></div><button class="btn" id="ss">Save and sync</button></div><div id="sm"></div>'+
   '<div class="row"><button class="btn sec" id="sl">Copy staff setup link</button><button class="btn sec" id="sn">Sync now</button></div><div class="sync" style="color:#5b6b7c">Send the setup link to each staff phone once. It stores the token on that phone; nothing else is needed.</div></div>'+
   '<div class="card"><h3 style="margin-top:0">Backup</h3><button class="btn sec" id="bk">Download backup (JSON)</button></div>';
-  $('#sor').onclick=()=>{CFG.set=CFG.set||{};CFG.set.ot=+$('#so').value||60;CFG.set.otv=2;CFG.set.mgrPhoto=$('#smp').value;cfgSaved();$('#som').innerHTML='<div class="msg ok">Saved.</div>';};
+  $('#sor').onclick=()=>{CFG.set=CFG.set||{};CFG.set.locRed=Math.max(0,+$('#slr').value||0);CFG.set.ot=+$('#so').value||60;CFG.set.otv=2;CFG.set.mgrPhoto=$('#smp').value;cfgSaved();$('#som').innerHTML='<div class="msg ok">Saved.</div>';};
   $('#rsv').onclick=()=>{CFG.set=CFG.set||{};CFG.set.sal={v:2,od:+$('#rod').value||0,ea:+$('#rea').value||0,la:+$('#rla').value||0,ab:+$('#rab').value||0,ln:+$('#rln').value||0,lh:+$('#rlh').value||0,eh:+$('#reh').value||0,ot:+$('#rot').value||0,mp:$('#rmp').value,db:$('#rdb').value};cfgSaved();$('#rsm').innerHTML='<div class="msg ok">Saved.</div>';};
   $('#npb').onclick=async()=>{const p=$('#np').value;if(p.length<4){$('#npm').innerHTML='<div class="msg err">Use at least 4 characters.</div>';return;}CFG.admin.hash=await sha(CFG.admin.salt+'#adm#'+p);cfgSaved();$('#npm').innerHTML='<div class="msg ok">Password changed on all devices.</div>';};
   $('#ss').onclick=async()=>{ls.set('att.r',$('#sr').value.trim());ls.set('att.k',$('#sk').value.replace(/\s+/g,''));$('#sm').innerHTML='<div class="msg info">Syncing...</div>';const ok=await syncAll();$('#sm').innerHTML=ok?'<div class="msg ok">Connected and synced.</div>':'<div class="msg err">Could not sync. '+esc(explain())+'</div>';};
